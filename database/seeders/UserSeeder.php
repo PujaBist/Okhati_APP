@@ -16,13 +16,13 @@ class UserSeeder extends Seeder
     {
        
        /*  User::create([
-        'name' => 'puja',
-        'email' => 'bistpuja71@gmail.com',
-        'password' => Hash::make('123456'),
-        'role' => 'admin',
-        'otp' => null,
-        'otp_expires_at' => null,
-        'token' => null, ]); */
+    //     'name' => 'puja',
+    //     'email' => 'bistpuja71@gmail.com',
+    //     'password' => Hash::make('123456'),
+    //     'role' => 'admin',
+    //     'otp' => null,
+    //     'otp_expires_at' => null,
+    //     'token' => null, ]); */
         User::factory()->count(8)->create();
    
     }
