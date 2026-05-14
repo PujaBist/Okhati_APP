@@ -25,7 +25,7 @@ Route::post('/login', [AuthController::class, 'login']);
 
 
 Route::get('/dashboard', function () {
-    return view('dashboard');
+    return view('admin');
 });
 
 
