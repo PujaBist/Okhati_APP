@@ -12,6 +12,7 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 class UserResource extends Resource
@@ -31,14 +32,23 @@ class UserResource extends Resource
     {
         return UsersTable::configure($table);
     }
+    public static function canEdit($record): bool
+{
+    return true;
+}
 
-    public static function getRelations(): array
-    {
-        return [
-            //
-        ];
-    }
+public static function configure(Table $table): Table
+{
+    return $table
+        ->columns([
+      
 
+            TextColumn::make('status')
+                ->label('Status')
+                ->sortable()
+                ->searchable(),
+        ]);
+}
     public static function getPages(): array
     {
         return [
@@ -47,4 +57,4 @@ class UserResource extends Resource
             'edit' => EditUser::route('/{record}/edit'),
         ];
     }
-}   
+}

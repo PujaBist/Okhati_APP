@@ -17,17 +17,19 @@
         <p class="text-gray-600 text-xl">
           Empowering patients to never miss a dose, and giving pharmacists the tools to track and manage inventory seamlessly.
         </p>
+<div class="flex gap-6">
 
-        <div class="flex gap-6">
-          <button class="px-6 py-3 bg-blue-300 text-white rounded-lg shadow-lg hover:bg-blue-600 transition">
-            For Pharmacists
-          </button>
+    <a href="/login"
+       class="px-6 py-3 underline border-blue-500 text-blue-500 hover:bg-blue-100 transition">
+        Sign In
+    </a>
 
-          <button class="px-6 py-3 bg-blue-300 text-white rounded-lg shadow-lg hover:bg-blue-600 transition">
-            Download
-          </button>
-        </div>
+    <a href="/register"
+       class="px-6 py-3  underline border-blue-500 text-blue-500  hover:bg-blue-100 transition">
+        Sign Up
+    </a>
 
+</div>
       </div>
 
       <!-- RIGHT -->

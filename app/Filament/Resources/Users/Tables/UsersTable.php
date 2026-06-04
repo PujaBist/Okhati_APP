@@ -14,28 +14,12 @@ class UsersTable
     {
         return $table
             ->columns([
-                TextColumn::make('name')
-                    ->searchable(),
-                TextColumn::make('email')
-                    ->label('Email address')
-                    ->searchable(),
-                TextColumn::make('otp')
-                    ->searchable(),
-                TextColumn::make('otp_expires_at')
-                    ->dateTime()
-                    ->sortable(),
-                TextColumn::make('token')
-                    ->searchable(),
-                TextColumn::make('role')
-                    ->badge(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+              TextColumn::make('id')->sortable(),
+                TextColumn::make('name')->searchable(),
+                TextColumn::make('email')->searchable(),
+                //TextColumn::make('password')->hashed(),
+                TextColumn::make('status')->badge(),
+                TextColumn::make('role')->badge(),
             ])
             ->filters([
                 //

@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     /**
      * Run the migrations.
      */
@@ -16,15 +15,15 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->string('password');
-            
-             // OTP system
+            $table->enum('role', ['admin', 'doctor', 'patient', 'pharmacist'])->default('patient');
+            // OTP system
             $table->string('otp')->nullable();
             $table->timestamp('otp_expires_at')->nullable();
 
-               // Token (for login / reset / API use)
+            // Token (for login / reset / API use)
             $table->string('token')->nullable();
 
-            $table->enum('role', ['patient', 'pharma', 'admin', 'doctor']);
+
 
             $table->timestamps();
         });

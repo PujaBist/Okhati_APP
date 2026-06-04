@@ -20,12 +20,12 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
-        'email' => fake()->unique()->safeEmail(),
-        'password' => Hash::make('123456'),
-        'role' => fake()->randomElement(['patient', 'pharma', 'admin', 'doctor']),
-        'otp' => null,
-        'otp_expires_at' => null,
-        'token' => null,
+            'email' => fake()->unique()->safeEmail(),
+            'password' => Hash::make('123456'),
+            'otp' => null,
+            'otp_expires_at' => null,
+            'token' => null,
+           'role' => fake()->randomElement(['doctor', 'pharmacist', 'admin', 'patient']),
         ];
     }
 }
