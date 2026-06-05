@@ -59,7 +59,7 @@ public static function canDelete(\Illuminate\Database\Eloquent\Model $record): b
     public static function getRelations(): array
     {
         return [
-            //
+            \App\Filament\Pharmacist\Resources\Dispatches\RelationManagers\LogsRelationManager::class,
         ];
     }
 
@@ -68,6 +68,7 @@ public static function canDelete(\Illuminate\Database\Eloquent\Model $record): b
         return [
             'index' => ListDispatches::route('/'),
             'create' => CreateDispatch::route('/create'),
+            'view' => \App\Filament\Pharmacist\Resources\Dispatches\Pages\ViewDispatch::route('/{record}'),
             'edit' => EditDispatch::route('/{record}/edit'),
         ];
     }

@@ -60,6 +60,16 @@ public function doses(): HasMany
     return $this->hasMany(Dose::class);
 }
 
+public function dispatches(): HasMany
+{
+    return $this->hasMany(Dispatch::class);
+}
+
+public function dispatchedOrders(): HasMany
+{
+    return $this->hasMany(Dispatch::class, 'dispatched_by');
+}
+
 public function isPharmacist(): bool
 {
     return $this->hasRole('pharmacist');
