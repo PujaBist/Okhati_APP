@@ -49,7 +49,10 @@ class User extends Authenticatable implements FilamentUser, HasEmailAuthenticati
 
    // app/Models/User.php
 // Add these methods:
-
+public function pharmacyUserLinks(): \Illuminate\Database\Eloquent\Relations\HasMany
+{
+    return $this->hasMany(\App\Models\PharmacyUserLink::class, 'user_id');
+}
 public function pharmacy(): HasOne
 {
     return $this->hasOne(Pharmacy::class);
