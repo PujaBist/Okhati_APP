@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Dispatch;
+use App\Services\LowStockAlertService;
 
 class DispatchObserver
 {
@@ -19,6 +20,10 @@ class DispatchObserver
 
         if ($dose) {
             $dose->increment('stock', $dispatch->quantity);
+            
+            // Check for low stock alerts after stock update
+            $alertService = app(LowStockAlertService::class);
+            $alertService->checkAfterDispatch($dose->fresh());
         }
     }
 
@@ -32,6 +37,10 @@ class DispatchObserver
         if ($dose) {
             $newStock = max(0, $dose->stock - $dispatch->quantity);
             $dose->update(['stock' => $newStock]);
+            
+            // Re-check alerts after stock change
+            $alertService = app(LowStockAlertService::class);
+            $alertService->checkAfterDispatch($dose->fresh());
         }
     }
 }

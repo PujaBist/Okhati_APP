@@ -24,5 +24,14 @@ class AppServiceProvider extends ServiceProvider
 
         // Auto-update dose stock when a dispatch is created or deleted
         Dispatch::observe(DispatchObserver::class);
+        
+        // Monitor patient inventory for low stock alerts
+        \App\Models\PatientInventory::observe(\App\Observers\PatientInventoryObserver::class);
+        
+        // Send notifications when patient accepts/rejects shared medicine/group
+        \App\Models\SharedMedicineRequest::observe(\App\Observers\SharedMedicineRequestObserver::class);
+        
+        // Send notifications when restock request is approved/rejected
+        \App\Models\RestockRequest::observe(\App\Observers\RestockRequestObserver::class);
     }
 }

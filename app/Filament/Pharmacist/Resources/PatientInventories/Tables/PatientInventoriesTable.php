@@ -6,9 +6,11 @@ namespace App\Filament\Pharmacist\Resources\PatientInventories\Tables;
 
 
 
+
 use Filament\Actions\Action;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 
@@ -27,27 +29,90 @@ class PatientInventoriesTable
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('user.phone')
+                    ->label('Phone')
+                    ->searchable()
+                    ->toggleable(),
+
                 TextColumn::make('medicine.name')
                     ->label('Medication')
                     ->searchable()
                     ->sortable(),
+                
+                TextColumn::make('frequency')
+                    ->label('Frequency')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => ucfirst($state))
+                    ->toggleable(),
 
                 TextColumn::make('current_stock')
                     ->label('Stock On-Hand')
                     ->badge()
                     ->alignCenter()
-                    ->color(fn ($record) => $record->current_stock <= $record->low_stock_threshold ? 'danger' : 'success')
+                    ->color(fn ($record) => match($record->alert_status) {
+                        'critical' => 'danger',
+                        'low' => 'warning',
+                        default => 'success',
+                    })
+                    ->formatStateUsing(fn ($state) => $state . ' units')
+                    ->sortable(),
+                
+                TextColumn::make('days_remaining')
+                    ->label('Days Left')
+                    ->alignCenter()
+                    ->suffix(' days')
+                    ->color(fn ($state) => match (true) {
+                        $state <= 3 => 'danger',
+                        $state <= 7 => 'warning',
+                        default => 'success',
+                    })
+                    ->sortable(),
+                
+                TextColumn::make('alert_status')
+                    ->label('Alert')
+                    ->badge()
+                    ->alignCenter()
+                    ->color(fn (string $state): string => match ($state) {
+                        'critical' => 'danger',
+                        'low' => 'warning',
+                        'normal' => 'success',
+                        default => 'gray',
+                    })
+                    ->formatStateUsing(fn (string $state): string => ucfirst($state))
                     ->sortable(),
 
                 TextColumn::make('low_stock_threshold')
-                    ->label('Low Threshold')
+                    ->label('Threshold')
                     ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(),
             ])
             ->filters([
-                // Space for custom table filters if needed later
+                SelectFilter::make('alert_status')
+                    ->label('Alert Status')
+                    ->options([
+                        'critical' => 'Critical',
+                        'low' => 'Low',
+                        'normal' => 'Normal',
+                    ]),
             ])
             ->actions([
+                Action::make('acknowledge')
+                    ->label('Acknowledge')
+                    ->icon('heroicon-o-check')
+                    ->color('info')
+                    ->visible(fn ($record) => in_array($record->alert_status, ['critical', 'low']) && !$record->alert_acknowledged_at)
+                    ->requiresConfirmation()
+                    ->action(function ($record) {
+                        $record->acknowledge();
+                        
+                        Notification::make()
+                            ->success()
+                            ->title('Alert Acknowledged')
+                            ->body('The low stock alert has been acknowledged.')
+                            ->send();
+                    }),
+                
                 EditAction::make(),
 
                 // 🚀 SP-14: DISPATCH SNAPSTOCK LEDGER ENTRIES

@@ -45,16 +45,8 @@ class DispatchesTable
                         default => 'gray',
                     }),
                 
-                TextColumn::make('dispatchedBy.name')
-                    ->label('Dispatched By')
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(),
-                
-                TextColumn::make('pharmacy.name')
-                    ->label('Pharmacy')
-                    ->searchable()
-                    ->toggleable(),
+              
+        
                 
                 TextColumn::make('dispatch_datetime')
                     ->label('Dispatch Date')

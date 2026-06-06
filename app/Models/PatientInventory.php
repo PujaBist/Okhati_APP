@@ -15,8 +15,21 @@ class PatientInventory extends Model
         'pharmacy_id', 
         'user_id',
         'medicine_id',
+        'frequency',
         'current_stock',
         'low_stock_threshold',
+        'daily_consumption_rate',
+        'days_remaining',
+        'alert_status',
+        'last_alert_sent',
+        'alert_acknowledged_at',
+        'acknowledged_by',
+    ];
+
+    protected $casts = [
+        'last_alert_sent' => 'datetime',
+        'alert_acknowledged_at' => 'datetime',
+        'daily_consumption_rate' => 'decimal:2',
     ];
 
     public function pharmacy(): BelongsTo
@@ -32,5 +45,70 @@ class PatientInventory extends Model
     public function medicine(): BelongsTo
     {
         return $this->belongsTo(Medicine::class);
+    }
+
+    public function acknowledgedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'acknowledged_by');
+    }
+
+    // Alert helper methods
+    public function isLowStock(): bool
+    {
+        return $this->current_stock <= $this->low_stock_threshold;
+    }
+
+    public function isCritical(): bool
+    {
+        return $this->current_stock <= ($this->low_stock_threshold / 2);
+    }
+
+    public function calculateDailyConsumption(): float
+    {
+        return match ($this->frequency) {
+            'hourly' => 24.0,
+            'daily' => 1.0,
+            'weekly' => 1.0 / 7.0,
+            '15_days' => 1.0 / 15.0,
+            'monthly' => 1.0 / 30.0,
+            'custom' => 1.0,
+            default => 1.0,
+        };
+    }
+
+    public function calculateDaysRemaining(): int
+    {
+        if ($this->daily_consumption_rate <= 0) {
+            return 0;
+        }
+        
+        return (int) ceil($this->current_stock / $this->daily_consumption_rate);
+    }
+
+    public function updateAlertStatus(): void
+    {
+        $this->daily_consumption_rate = $this->calculateDailyConsumption();
+        $this->days_remaining = $this->calculateDaysRemaining();
+        
+        if ($this->isCritical()) {
+            $this->alert_status = 'critical';
+        } elseif ($this->isLowStock()) {
+            $this->alert_status = 'low';
+        } else {
+            $this->alert_status = 'normal';
+            // Clear acknowledgment if stock is refilled
+            $this->alert_acknowledged_at = null;
+            $this->acknowledged_by = null;
+        }
+        
+        $this->save();
+    }
+
+    public function acknowledge(?int $acknowledgedBy = null): void
+    {
+        $this->update([
+            'alert_acknowledged_at' => now(),
+            'acknowledged_by' => $acknowledgedBy ?? auth()->id(),
+        ]);
     }
 }

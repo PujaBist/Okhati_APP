@@ -18,9 +18,42 @@ class PatientInventoryResource extends Resource
 {
     protected static ?string $model = PatientInventory::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
+
+    protected static ?string $navigationLabel = 'Patient Inventories';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    // Show alert badge count on navigation
+    public static function getNavigationBadge(): ?string
+    {
+        $pharmacyId = auth()->user()?->pharmacy_id;
+        
+        if (!$pharmacyId) {
+            return null;
+        }
+        
+        $count = PatientInventory::where('pharmacy_id', $pharmacyId)
+            ->whereIn('alert_status', ['critical', 'low'])
+            ->count();
+        
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        $pharmacyId = auth()->user()?->pharmacy_id;
+        
+        if (!$pharmacyId) {
+            return null;
+        }
+        
+        $hasCritical = PatientInventory::where('pharmacy_id', $pharmacyId)
+            ->where('alert_status', 'critical')
+            ->exists();
+        
+        return $hasCritical ? 'danger' : 'warning';
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -43,6 +43,20 @@ class PatientInventoryForm
                             ->searchable()
                             ->preload()
                             ->required(),
+                        
+                        Select::make('frequency')
+                            ->label('Frequency')
+                            ->options([
+                                'hourly' => 'Hourly',
+                                'daily' => 'Daily',
+                                'weekly' => 'Weekly',
+                                '15_days' => 'Every 15 Days',
+                                'monthly' => 'Monthly',
+                                'custom' => 'Custom',
+                            ])
+                            ->default('daily')
+                            ->required()
+                            ->helperText('How often does the patient take this medicine?'),
 
                         TextInput::make('current_stock')
                             ->label('Current On-Hand Quantity')
