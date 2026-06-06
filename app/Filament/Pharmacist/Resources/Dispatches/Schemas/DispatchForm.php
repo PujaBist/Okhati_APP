@@ -9,8 +9,9 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Section;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 
 class DispatchForm
 {
@@ -33,9 +34,21 @@ class DispatchForm
                             ->required()
                             ->helperText('Select the dose prescription for this dispatch'),
                         
+                        // 🔒 SECURE PATIENT DROPDOWN (FIXED MECHANISM)
                         Select::make('user_id')
                             ->label('Patient/User')
-                            ->relationship('user', 'name')
+                            ->relationship(
+                                name: 'user', 
+                                titleAttribute: 'name',
+                                // 🔥 Injects the exact pivot relationship check from your patient cabinet logic
+                                modifyQueryUsing: function (Builder $query) {
+                                    $pharmacyId = auth()->user()->corporate_profile_id ?? auth()->user()->pharmacy_id;
+                                    
+                                    return $query->whereHas('pharmacyUserLinks', function ($q) use ($pharmacyId) {
+                                        $q->where('pharmacy_id', $pharmacyId);
+                                    });
+                                }
+                            )
                             ->searchable()
                             ->preload()
                             ->required()
@@ -76,7 +89,7 @@ class DispatchForm
                     ->default(fn () => auth()->id()),
                 
                 Hidden::make('pharmacy_id')
-                    ->default(fn () => auth()->user()->pharmacy_id),
+                    ->default(fn () => auth()->user()->corporate_profile_id ?? auth()->user()->pharmacy_id),
             ]);
     }
 }
