@@ -29,11 +29,18 @@ class ListPatientInventories extends ListRecords
     {
         $query = parent::getTableQuery();
         $pharmacyId = Auth::user()->pharmacy_id;
+        
 
         if (!$pharmacyId) {
             return $query->whereRaw('1 = 0');
         }
 
         return $query->where('pharmacy_id', $pharmacyId);
+    }
+
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
     }
 }

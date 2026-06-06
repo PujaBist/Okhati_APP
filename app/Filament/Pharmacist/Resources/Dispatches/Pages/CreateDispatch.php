@@ -21,6 +21,7 @@ class CreateDispatch extends CreateRecord
         return $data;
     }
 
+    
     protected function afterCreate(): void
     {
         $dispatch = $this->record;
