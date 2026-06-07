@@ -13,7 +13,7 @@ class PatientInventory extends Model
         'pharmacy_id', 'user_id', 'medicine_id', 'frequency', 'current_stock',
         'low_stock_threshold', 'daily_consumption_rate', 'days_remaining',
         'alert_status', 'last_alert_sent', 'alert_acknowledged_at', 'acknowledged_by',
-        'approved_by_id', // Added this to support the approver relationship
+        'approved_by_id',
     ];
 
     protected $casts = [
@@ -22,45 +22,51 @@ class PatientInventory extends Model
         'daily_consumption_rate' => 'decimal:2',
     ];
 
+    // --- Data Synchronization Logic ---
+
+    public static function syncFromDoses($userId, $pharmacyId)
+    {
+        $user = \App\Models\User::with('doses.medicine')->find($userId);
+        
+        if (!$user) return;
+
+        foreach ($user->doses as $dose) {
+            $inventory = self::updateOrCreate(
+                ['user_id' => $userId, 'medicine_id' => $dose->medicine_id],
+                [
+                    'pharmacy_id' => $pharmacyId,
+                    'current_stock' => $dose->stock,
+                    'frequency' => $dose->frequency ?? 'daily',
+                ]
+            );
+            
+            // This ensures every synced item gets the alert status calculated immediately
+            $inventory->updateAlertStatus();
+        }
+    }
+
     // --- Relationships ---
+// In App\Models\PatientInventory.php
 
-    public function pharmacy(): BelongsTo
-    {
-        return $this->belongsTo(Pharmacy::class);
-    }
-
-    public function medicine(): BelongsTo
-    {
-        return $this->belongsTo(Medicine::class);
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'user_id');
-    }
-
-    public function approver(): BelongsTo
-    {
-        // This links the second user (the one who approves/verifies)
-        return $this->belongsTo(User::class, 'approved_by_id');
-    }
-
-    public function acknowledgedBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'acknowledged_by');
-    }
-
-    // --- Logic ---
+public function getIsLowStockAttribute(): bool
+{
+    // If the patient consumes, for example, 3 per day
+    // and we want to restock when there are 2 days remaining (3 * 2 = 6)
+    $threshold = $this->calculateDailyConsumption() * 2; 
     
-    public function isLowStock(): bool
-    {
-        return $this->current_stock <= $this->low_stock_threshold;
-    }
+    return $this->current_stock <= $threshold;
+}
+    public function pharmacy(): BelongsTo { return $this->belongsTo(Pharmacy::class); }
+    public function medicine(): BelongsTo { return $this->belongsTo(Medicine::class); }
+    public function user(): BelongsTo { return $this->belongsTo(User::class, 'user_id'); }
+    public function approver(): BelongsTo { return $this->belongsTo(User::class, 'approved_by_id'); }
+    public function acknowledgedBy(): BelongsTo { return $this->belongsTo(User::class, 'acknowledged_by'); }
 
-    public function isCritical(): bool
-    {
-        return $this->current_stock <= ($this->low_stock_threshold / 2);
-    }
+    // --- Inventory Logic ---
+    
+    public function isLowStock(): bool { return $this->current_stock <= $this->low_stock_threshold; }
+
+    public function isCritical(): bool { return $this->current_stock <= ($this->low_stock_threshold / 2); }
 
     public function calculateDailyConsumption(): float
     {
