@@ -33,13 +33,18 @@ class PatientInventoryResource extends Resource
             return null;
         }
         
+        
         $count = PatientInventory::where('pharmacy_id', $pharmacyId)
             ->whereIn('alert_status', ['critical', 'low'])
             ->count();
         
         return $count > 0 ? (string) $count : null;
     }
-
+public static function shouldRegisterNavigation(): bool
+{
+    // Return false to hide it from the sidebar
+    return false;
+}
     public static function getNavigationBadgeColor(): ?string
     {
         $pharmacyId = auth()->user()?->pharmacy_id;
