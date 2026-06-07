@@ -13,7 +13,7 @@ use Filament\Schemas\Schema;
 
 class LinkPatientPage extends Page
 {
-    protected static string|BackedEnum|null $navigationIcon = null;
+   
     protected static ?string $navigationLabel  = 'Link Patient';
     protected static ?string $title            = 'Link Patient via OTP';
     protected static ?int    $navigationSort   = 10;
@@ -67,7 +67,10 @@ class LinkPatientPage extends Page
     // ─────────────────────────────────────────────────────────────
     // Handler
     // ─────────────────────────────────────────────────────────────
-
+   public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
     public function linkPatient(): void
     {
         $data = $this->form->getState();

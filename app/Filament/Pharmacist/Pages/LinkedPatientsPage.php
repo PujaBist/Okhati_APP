@@ -28,7 +28,7 @@ class LinkedPatientsPage extends Page implements HasTable
     // ─────────────────────────────────────────────────────────────
     // Header actions
     // ─────────────────────────────────────────────────────────────
-
+/* 
     protected function getHeaderActions(): array
     {
         return [
@@ -38,7 +38,7 @@ class LinkedPatientsPage extends Page implements HasTable
                 ->url(LinkPatientPage::getUrl()),
         ];
     }
-
+ */
     // ─────────────────────────────────────────────────────────────
     // Table
     // ─────────────────────────────────────────────────────────────

@@ -2,8 +2,9 @@
 
 namespace App\Providers\Filament;
 
-
-
+use App\Filament\Pharmacist\Widgets\LinkPatientWidget;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Blade;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -20,7 +21,7 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use App\Http\Middleware\PharmacistProfileMiddleware;  // ✅ Add this import
+use App\Http\Middleware\PharmacistProfileMiddleware;
 
 class PharmacistPanelProvider extends PanelProvider
 {
@@ -29,21 +30,22 @@ class PharmacistPanelProvider extends PanelProvider
         return $panel
             ->id('pharmacist')
             ->path('pharmacist')
-
+            
             ->login()
-            ->colors([
-                'primary' => Color::Green,
-            ])
+            ->passwordReset()
+            ->colors(['primary' => Color::Green])
             ->discoverResources(in: app_path('Filament/Pharmacist/Resources'), for: 'App\\Filament\\Pharmacist\\Resources')
             ->discoverPages(in: app_path('Filament/Pharmacist/Pages'), for: 'App\\Filament\\Pharmacist\\Pages')
-            ->pages([
-                Dashboard::class,
-            ])
+            ->pages([Dashboard::class])
             ->discoverWidgets(in: app_path('Filament/Pharmacist/Widgets'), for: 'App\\Filament\\Pharmacist\\Widgets')
             ->widgets([
                 AccountWidget::class,
-                FilamentInfoWidget::class,
+                FilamentInfoWidget::class,  
+       
+        
             ])
+          
+
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -54,7 +56,7 @@ class PharmacistPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-                PharmacistProfileMiddleware::class,  // ✅ Add this
+                PharmacistProfileMiddleware::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
