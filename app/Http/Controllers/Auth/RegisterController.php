@@ -36,6 +36,6 @@ class RegisterController extends Controller
         auth()->login($user);
 
         // 4. Redirect to STEP 2 (pharmacy profile)
-        return redirect()->route('pharmacy.step2');
+        return redirect()->route('pharmacy.register');
     }
 }

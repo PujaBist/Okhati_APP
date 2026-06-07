@@ -5,139 +5,45 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Http\Controllers\PharmacyRegistrationController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\Auth\PharmacyStaffRegistrationController;
 use App\Http\Controllers\OtpGenerationController;
-// Home
-Route::get('/', function () {
-    return view('home');
-})->name('home');
 
-// Auth pages
-Route::get('/login', function () {
-    return view('auth.login');
-})->name('login');
+// 1. PUBLIC ROUTES
+Route::get('/', fn() => view('home'))->name('home');
 
-Route::get('/register', function () {
-    return view('auth.register');
-})->name('register');
+// Authentication (Using RegisterController for logic)
+Route::get('/login', fn() => view('auth.login'))->name('login');
+Route::post('/login', [RegisterController::class, 'login'])->name('login.store');
+Route::post('/logout', [RegisterController::class, 'logout'])->name('logout');
 
-// Registration (Step 1)
-Route::post('/register', function (Request $request) {
-    $request->validate([
-        'name'     => 'required',
-        'email'    => 'required|email|unique:users',
-        'password' => 'required|min:6',
-        'role'     => 'required',
-    ]);
+Route::get('/register', fn() => view('pharmacy.register'))->name('register');
+Route::post('/register', [RegisterController::class, 'register'])->name('register.submit');
 
-    $user = \App\Models\User::create([
-        'name'  => $request->name,
-        'email' => $request->email,
-        'password' => bcrypt($request->password),
-    ]);
-
-    $user->assignRole($request->role);
-    Auth::login($user);
-
-    if ($user->hasRole('pharmacist')) {
-        return redirect()->route('pharmacy.register')
-            ->with('success', 'Account created. Please complete your pharmacy profile.');
-    }
-
-    return redirect('/')
-        ->with('success', 'Account created successfully!');
-});
-
-// Pharmacy Registration (Step 2)
+// 2. PHARMACY REGISTRATION (Step 2)
+// This is protected: Users must be logged in to complete their profile
 Route::middleware(['auth'])->group(function () {
     Route::get('/pharmacy/register', [PharmacyRegistrationController::class, 'create'])
         ->name('pharmacy.register');
-
+    
     Route::post('/pharmacy/register', [PharmacyRegistrationController::class, 'store'])
         ->name('pharmacy.register.store');
 });
 
-// Pharmacist Dashboard (Filament)
-Route::middleware(['auth', 'pharmacist.profile'])->group(function () {
-    // Redirect to Filament pharmacist dashboard
-    Route::get('/pharmacist/dashboard', function () {
-        return redirect()->route('filament.pharmacist.pages.dashboard');
-    })->name('pharmacist.dashboard');
-});
+// 3. AUTHENTICATED USER ROUTES
+Route::middleware(['auth'])->group(function () {
+    // Dashboard
+    Route::get('/dashboard', fn() => view('dashboard'))->name('dashboard');
 
-Route::middleware(['web', 'auth', 'pharmacist.profile'])  // ← Check if this exists
-    ->prefix('pharmacist')
-    ->name('filament.pharmacist.')
-    ->group(function () {
-        // Filament routes
+    // OTP Generation
+    Route::prefix('otp')->name('otp.')->group(function () {
+        Route::get('/generate', [OtpGenerationController::class, 'showGenerationPage'])->name('generate.page');
+        Route::post('/generate', [OtpGenerationController::class, 'generate'])->name('generate');
+        Route::post('/resend', [OtpGenerationController::class, 'resend'])->name('resend');
     });
 
-// Admin Panel (Filament)
-// No manual routes needed — Filament handles /admin
-
-
-
-
-
-
-
-
-// ===== PHARMACY STAFF REGISTRATION (NEW) =====
-Route::get('/register-pharmacy-staff', [PharmacyStaffRegistrationController::class, 'showRegistrationForm'])
-    ->name('pharmacy-staff.register');
-
-Route::post('/register-pharmacy-staff', [PharmacyStaffRegistrationController::class, 'register'])
-    ->name('pharmacy-staff.register.submit');
-
-// ===== EXISTING REGISTRATION (Keep as is) =====
-Route::get('/register', function () {
-    return view('auth.register');
-})->name('register');
-
-Route::post('/register', [RegisterController::class, 'register'])
-    ->name('register.submit');
-
-// ===== LOGIN & LOGOUT =====
-Route::get('/login', function () {
-    return view('auth.login');
-})->name('login');
-
-Route::post('/login', function (Request $request) {
-    $request->validate([
-        'email' => ['required', 'email'],
-        'password' => ['required'],
-    ]);
-
-    if (auth()->attempt($request->only('email', 'password'), $request->boolean('remember'))) {
-        $request->session()->regenerate();
-        return redirect()->intended(route('dashboard'));
-    }
-
-    return back()->withErrors([
-        'email' => 'The provided credentials do not match our records.',
-    ])->onlyInput('email');
-})->name('login.store');
-
-Route::post('/logout', function (Request $request) {
-    auth()->logout();
-    $request->session()->invalidate();
-    $request->session()->regenerateToken();
-    return redirect('/login');
-})->name('logout');
-
-// ===== DASHBOARD (Authenticated Users) =====
-Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
-    
-    // ===== OTP Generation Routes =====
-    Route::get('/otp/generate', [OtpGenerationController::class, 'showGenerationPage'])
-        ->name('otp.generate.page');
-    
-    Route::post('/otp/generate', [OtpGenerationController::class, 'generate'])
-        ->name('otp.generate');
-    
-    Route::post('/otp/resend', [OtpGenerationController::class, 'resend'])
-        ->name('otp.resend');
+    // Pharmacist specific dashboard redirection
+    Route::middleware(['pharmacist.profile'])->group(function () {
+        Route::get('/pharmacist/dashboard', function () {
+            return redirect()->route('filament.pharmacist.pages.dashboard');
+        })->name('pharmacist.dashboard');
+    });
 });

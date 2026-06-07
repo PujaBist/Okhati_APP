@@ -7,23 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PatientInventory extends Model
 {
-    // The table name mapping definition
     protected $table = 'patient_inventories';
 
-    // Guarded database column access map
     protected $fillable = [
-        'pharmacy_id', 
-        'user_id',
-        'medicine_id',
-        'frequency',
-        'current_stock',
-        'low_stock_threshold',
-        'daily_consumption_rate',
-        'days_remaining',
-        'alert_status',
-        'last_alert_sent',
-        'alert_acknowledged_at',
-        'acknowledged_by',
+        'pharmacy_id', 'user_id', 'medicine_id', 'frequency', 'current_stock',
+        'low_stock_threshold', 'daily_consumption_rate', 'days_remaining',
+        'alert_status', 'last_alert_sent', 'alert_acknowledged_at', 'acknowledged_by',
+        'approved_by_id', // Added this to support the approver relationship
     ];
 
     protected $casts = [
@@ -32,14 +22,11 @@ class PatientInventory extends Model
         'daily_consumption_rate' => 'decimal:2',
     ];
 
+    // --- Relationships ---
+
     public function pharmacy(): BelongsTo
     {
         return $this->belongsTo(Pharmacy::class);
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
     }
 
     public function medicine(): BelongsTo
@@ -47,12 +34,24 @@ class PatientInventory extends Model
         return $this->belongsTo(Medicine::class);
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function approver(): BelongsTo
+    {
+        // This links the second user (the one who approves/verifies)
+        return $this->belongsTo(User::class, 'approved_by_id');
+    }
+
     public function acknowledgedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'acknowledged_by');
     }
 
-    // Alert helper methods
+    // --- Logic ---
+    
     public function isLowStock(): bool
     {
         return $this->current_stock <= $this->low_stock_threshold;
@@ -71,17 +70,13 @@ class PatientInventory extends Model
             'weekly' => 1.0 / 7.0,
             '15_days' => 1.0 / 15.0,
             'monthly' => 1.0 / 30.0,
-            'custom' => 1.0,
             default => 1.0,
         };
     }
 
     public function calculateDaysRemaining(): int
     {
-        if ($this->daily_consumption_rate <= 0) {
-            return 0;
-        }
-        
+        if ($this->daily_consumption_rate <= 0) return 0;
         return (int) ceil($this->current_stock / $this->daily_consumption_rate);
     }
 
@@ -96,11 +91,9 @@ class PatientInventory extends Model
             $this->alert_status = 'low';
         } else {
             $this->alert_status = 'normal';
-            // Clear acknowledgment if stock is refilled
             $this->alert_acknowledged_at = null;
             $this->acknowledged_by = null;
         }
-        
         $this->save();
     }
 

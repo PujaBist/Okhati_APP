@@ -45,12 +45,7 @@
     @endif
 
 
-    <p class="text-center mt-6 text-sm text-gray-600">
-    Are you pharmacy staff? 
-    <a href="{{ route('pharmacy-staff.register') }}" class="text-blue-600 hover:text-blue-800 font-medium">
-        Register here
-    </a>
-</p>
+   
 
     <!-- BUTTON -->
     <button 
