@@ -22,8 +22,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Pharmacist::class, PharmacistPolicy::class);
 
-        // Auto-update dose stock when a dispatch is created or deleted
-        Dispatch::observe(DispatchObserver::class);
+  
         
         // Monitor patient inventory for low stock alerts
         \App\Models\PatientInventory::observe(\App\Observers\PatientInventoryObserver::class);

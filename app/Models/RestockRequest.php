@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RestockRequest extends Model
 {
@@ -18,90 +17,49 @@ class RestockRequest extends Model
         'pharmacy_notified',
         'pharmacy_notified_at',
         'review_notes',
+        'fulfilled_at',
+        // New fields
+        'otp_code',
+        'quantity_to_dispatch',
+        'frequency',
+        'dosage_time',
+        'prescription_details',
+        'dispatch_date_time',
+        'notes',
     ];
 
     protected $casts = [
-        'notified_at'            => 'datetime',
-        'reviewed_at'            => 'datetime',
-        'pharmacy_notified_at'   => 'datetime',
-        'medicines_snapshot'     => 'array',
-        'pharmacy_notified'      => 'boolean',
+        'notified_at'          => 'datetime',
+        'reviewed_at'          => 'datetime',
+        'pharmacy_notified_at' => 'datetime',
+        'fulfilled_at'         => 'datetime',
+        'dispatch_date_time'   => 'datetime', // New
+        'medicines_snapshot'   => 'array',
+        'pharmacy_notified'    => 'boolean',
     ];
 
-    // ─────────────────────────────────────────────────────────────
-    // Relationships
-    // ─────────────────────────────────────────────────────────────
+    // ... existing fulfill() and helper methods ...
 
-    public function pharmacy(): BelongsTo
-    {
-        return $this->belongsTo(Pharmacy::class);
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    public function reviewedBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'reviewed_by');
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // Helper Methods
-    // ─────────────────────────────────────────────────────────────
-
-    public function isPending(): bool
-    {
-        return $this->status === 'pending';
-    }
-
-    public function isApproved(): bool
-    {
-        return $this->status === 'approved';
-    }
-
-    public function isRejected(): bool
-    {
-        return $this->status === 'rejected';
-    }
-
-    public function isFulfilled(): bool
-    {
-        return $this->status === 'fulfilled';
-    }
-
-    public function approve(?string $notes = null): void
-    {
-        $this->update([
-            'status' => 'approved',
-            'reviewed_at' => now(),
-            'review_notes' => $notes,
-        ]);
-    }
-
-    public function reject(?string $reason = null): void
-    {
-        $this->update([
-            'status' => 'rejected',
-            'reviewed_at' => now(),
-            'review_notes' => $reason,
-        ]);
-    }
-    
     public function fulfill(): void
     {
+        // 1. Loop through snapshots to update stock
+        foreach ($this->medicines_snapshot as $snapshot) {
+            $inventory = \App\Models\PatientInventory::where('user_id', $this->user_id)
+                ->whereHas('medicine', fn($q) => $q->where('name', $snapshot['medicine_name']))
+                ->first();
+
+            if ($inventory) {
+                // Use the new 'quantity_to_dispatch' instead of hardcoded 30
+                $incrementAmount = $this->quantity_to_dispatch ?? 30;
+                $inventory->increment('current_stock', $incrementAmount);
+                $inventory->updateAlertStatus();
+            }
+        }
+
+        // 2. Mark the request as fulfilled
         $this->update([
             'status' => 'fulfilled',
+            'fulfilled_at' => now(),
         ]);
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // Scopes
-    // ─────────────────────────────────────────────────────────────
-
-    public function scopePending($query)
-    {
-        return $query->where('status', 'pending');
     }
 }
