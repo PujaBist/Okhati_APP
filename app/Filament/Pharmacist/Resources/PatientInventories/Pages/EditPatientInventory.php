@@ -16,6 +16,11 @@ class EditPatientInventory extends EditRecord
             DeleteAction::make(),
         ];
     }
+    protected function resolveRecord($key): \Illuminate\Database\Eloquent\Model
+{
+    // This tells Filament: "When I get a user_id, find the inventory belonging to that user"
+    return \App\Models\PatientInventory::where('user_id', $key)->firstOrFail();
+}
 
     protected function getRedirectUrl(): string
     {
