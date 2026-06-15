@@ -3,24 +3,34 @@
 namespace App\Filament\Pharmacist\Resources\Medicines;
 
 use App\Filament\Pharmacist\Resources\Medicines\Pages\CreateMedicine;
-use App\Filament\Pharmacist\Resources\Medicines\Pages\EditMedicine;
 use App\Filament\Pharmacist\Resources\Medicines\Pages\ListMedicines;
 use App\Filament\Pharmacist\Resources\Medicines\Schemas\MedicineForm;
 use App\Filament\Pharmacist\Resources\Medicines\Tables\MedicinesTable;
 use App\Models\Medicine;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use BackedEnum;
 class MedicineResource extends Resource
 {
     protected static ?string $model = Medicine::class;
-
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
-
+// Change this line:
+protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
     protected static ?string $recordTitleAttribute = 'name';
+
+    // This query filter hides 'pending' items from non-admins
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+
+        if (auth()->user() && !auth()->user()->hasRole('admin')) {
+            return $query->where('status', 'approved');
+        }
+
+        return $query;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -32,42 +42,26 @@ class MedicineResource extends Resource
         return MedicinesTable::configure($table);
     }
 
-    public static function getRelations(): array
+    public static function canViewAny(): bool
     {
-        return [
-            //
-        ];
+        return (bool) auth()->user()?->pharmacy?->is_approved;
     }
-// ✅ Add these same 4 methods to MedicineResource
-public static function canViewAny(): bool
-{
-    $pharmacy = auth()->user()?->pharmacy;
-    return $pharmacy && $pharmacy->is_approved;
-}
 
-public static function canCreate(): bool
-{
-    $pharmacy = auth()->user()?->pharmacy;
-    return $pharmacy && $pharmacy->is_approved;
-}
+    public static function canCreate(): bool
+    {
+        return (bool) auth()->user()?->pharmacy?->is_approved;
+    }
 
-public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
-{
-    $pharmacy = auth()->user()?->pharmacy;
-    return $pharmacy && $pharmacy->is_approved;
-}
+    public static function canEdit(Model $record): bool
+    {
+        return false; // Disable direct editing
+    }
 
-public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
-{
-    $pharmacy = auth()->user()?->pharmacy;
-    return $pharmacy && $pharmacy->is_approved;
-}
     public static function getPages(): array
     {
         return [
             'index' => ListMedicines::route('/'),
             'create' => CreateMedicine::route('/create'),
-            'edit' => EditMedicine::route('/{record}/edit'),
         ];
     }
 }

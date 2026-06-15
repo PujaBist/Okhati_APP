@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Filament\Pharmacist\Pages;
-
+use BackedEnum;
 use App\Filament\Pharmacist\Resources\PatientInventories\PatientInventoryResource;
 use App\Models\PharmacyUserLink;
 use Filament\Pages\Page;
@@ -10,12 +10,16 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Filament\Support\Icons\Heroicon;
 
 class LinkedPatientsPage extends Page implements HasTable
 {
     use InteractsWithTable;
 
     protected static ?string $navigationLabel = 'Linked Patients';
+protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
+  
+
     protected string $view = 'filament.pharmacist.pages.linked-patients-page';
 
     public function table(Table $table): Table

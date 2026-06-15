@@ -27,7 +27,11 @@ public static function canViewAny(): bool
     $pharmacy = auth()->user()?->pharmacy;
     return $pharmacy && $pharmacy->is_approved;
 }
-
+public static function shouldRegisterNavigation(): bool
+{
+    // Return false to hide it from the sidebar
+    return false;
+}
 public static function canCreate(): bool
 {
     $pharmacy = auth()->user()?->pharmacy;

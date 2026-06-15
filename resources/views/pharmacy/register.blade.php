@@ -123,8 +123,8 @@
 >
     <option value="">Select Role</option>
 
-    <option value="customer">
-        Customer
+    <option value="user">
+        user
     </option>
 
     <option value="pharmacist">

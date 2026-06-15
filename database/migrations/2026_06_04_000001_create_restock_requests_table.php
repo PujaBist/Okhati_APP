@@ -3,43 +3,29 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
-        Schema::create('restock_requests', function (Blueprint $table) {
-            $table->id();
+        // 1. Drop the old unique constraint first (it depends on the old status values)
+        Schema::table('restock_requests', function (Blueprint $table) {
+            $table->dropUnique('unique_pending_restock');
+        });
 
-            // Which pharmacy sent the request
-            $table->foreignId('pharmacy_id')
-                  ->constrained()
-                  ->cascadeOnDelete();
+        // 2. Modify the column to include new statuses
+        // Note: For MySQL, you must list all desired values
+        DB::statement("ALTER TABLE restock_requests MODIFY COLUMN status ENUM('pending', 'accepted', 'approved', 'rejected', 'fulfilled') DEFAULT 'pending'");
 
-            // Which patient the request is for
-            $table->foreignId('user_id')
-                  ->constrained()
-                  ->cascadeOnDelete();
-
-            // Status: pending = notification sent, fulfilled = patient restocked
-            $table->enum('status', ['pending', 'fulfilled'])->default('pending');
-
-            // When the notification was sent to the patient
-            $table->timestamp('notified_at')->nullable();
-
-            // JSON snapshot of low-stock medicines at the time of request
-            // e.g. [{"medicine":"Metformin 500mg","stock":2,"needed":14}]
-            $table->json('medicines_snapshot')->nullable();
-
-            $table->timestamps();
-
-            // Prevent duplicate pending requests for same patient+pharmacy
+        // 3. Re-add the unique constraint
+        Schema::table('restock_requests', function (Blueprint $table) {
             $table->unique(['pharmacy_id', 'user_id', 'status'], 'unique_pending_restock');
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('restock_requests');
+        // Revert back to original state if needed
+        DB::statement("ALTER TABLE restock_requests MODIFY COLUMN status ENUM('pending', 'fulfilled') DEFAULT 'pending'");
     }
 };
