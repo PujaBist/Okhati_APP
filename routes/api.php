@@ -1,12 +1,11 @@
 <?php
 
-
-
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DispatchOTPController;
 use App\Http\Controllers\Api\RestockRequestResponseController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
 /* 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -21,13 +20,9 @@ Route::post('/auth/mfa/verify', [AuthController::class, 'verifyMfa']);
 }); */
 
 // Dispatch OTP endpoints
-Route::prefix('dispatch')->group(function () {
-    Route::post('/generate-otp', [DispatchOTPController::class, 'generateOTP']);
-    Route::post('/verify-otp', [DispatchOTPController::class, 'verifyOTP']);
-});
 
 // Restock request response endpoints (for patients)
-Route::middleware('auth:sanctum')->prefix('restock-requests')->group(function () {
+Route::middleware(['auth:sanctum', 'account.active'])->prefix('restock-requests')->group(function () {
     Route::get('/', [RestockRequestResponseController::class, 'index']);
     Route::get('/{id}', [RestockRequestResponseController::class, 'show']);
     Route::post('/{id}/approve', [RestockRequestResponseController::class, 'approve']);

@@ -16,9 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
        $middleware->alias([
             'active.user' => EnsureActiveUser::class,
   
+      'pharmacy.access' => \App\Http\Middleware\EnsurePharmacyAccess::class,
+      
+        'account.active' => \App\Http\Middleware\EnsureAccountIsActive::class,
     
-
-        'pharmacy.access' => \App\Http\Middleware\EnsurePharmacyAccess::class,
     ]);
 })
    
