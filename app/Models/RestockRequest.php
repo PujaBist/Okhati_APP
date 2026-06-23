@@ -38,28 +38,95 @@ class RestockRequest extends Model
         'pharmacy_notified'    => 'boolean',
     ];
 
+    // ─────────────────────────────────────────────────────────────
+    // Relationships
+    // ─────────────────────────────────────────────────────────────
+
+    public function pharmacy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Pharmacy::class);
+    }
+
+    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function reviewedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Query Scopes
+    // ─────────────────────────────────────────────────────────────
+
+    public function scopePending($query)
+    {
+        return $query->where('status', 'pending');
+    }
+
+    public function scopeApproved($query)
+    {
+        return $query->where('status', 'approved');
+    }
+
+    public function scopeRejected($query)
+    {
+        return $query->where('status', 'rejected');
+    }
+
+    public function scopeFulfilled($query)
+    {
+        return $query->where('status', 'fulfilled');
+    }
+
+    public function scopeForUser($query, $userId)
+    {
+        return $query->where('user_id', $userId);
+    }
+
+    public function scopeForPharmacy($query, $pharmacyId)
+    {
+        return $query->where('pharmacy_id', $pharmacyId);
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Helper Methods
+    // ─────────────────────────────────────────────────────────────
     // ... existing fulfill() and helper methods ...
 
     public function fulfill(): void
     {
-        // 1. Loop through snapshots to update stock
-        foreach ($this->medicines_snapshot as $snapshot) {
-            $inventory = \App\Models\PatientInventory::where('user_id', $this->user_id)
-                ->whereHas('medicine', fn($q) => $q->where('name', $snapshot['medicine_name']))
-                ->first();
+        // Pre-fetch all medicines and inventories in one query (eliminates N+1)
+        $medicineNames = collect($this->medicines_snapshot)->pluck('medicine_name')->filter();
+        
+        if ($medicineNames->isEmpty()) {
+            $this->update(['status' => 'fulfilled', 'fulfilled_at' => now()]);
+            return;
+        }
+        
+        // Single query with eager loading
+        $inventories = \App\Models\PatientInventory::where('user_id', $this->user_id)
+            ->whereHas('medicine', fn($q) => $q->whereIn('name', $medicineNames))
+            ->with('medicine')
+            ->get()
+            ->keyBy('medicine.name');
 
+        // Update stock without additional queries
+        foreach ($this->medicines_snapshot as $snapshot) {
+            $medicineName = $snapshot['medicine_name'] ?? null;
+            if (!$medicineName) continue;
+            
+            $inventory = $inventories->get($medicineName);
             if ($inventory) {
-                // Use the new 'quantity_to_dispatch' instead of hardcoded 30
                 $incrementAmount = $this->quantity_to_dispatch ?? 30;
                 $inventory->increment('current_stock', $incrementAmount);
                 $inventory->updateAlertStatus();
             }
         }
 
-        // 2. Mark the request as fulfilled
-        $this->update([
-            'status' => 'fulfilled',
-            'fulfilled_at' => now(),
-        ]);
+        // Mark as fulfilled
+        $this->update(['status' => 'fulfilled', 'fulfilled_at' => now()]);
     }
 }

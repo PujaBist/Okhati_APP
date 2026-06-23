@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    public function run(): void
+    public function up(): void
     {
         Schema::create('patient_inventories', function (Blueprint $table) {
             $table->id();

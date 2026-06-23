@@ -2,12 +2,11 @@
 
 namespace Database\Seeders;
 
-use App\Models\Notification;
-use App\Models\Dose;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\dose_reminder;
+
 use Illuminate\Database\Seeder;
 
-class NotificationSeeder extends Seeder
+class Dose_remindersSeeder extends Seeder
 {
     /**
      * Run the database seeds.
@@ -20,6 +19,6 @@ class NotificationSeeder extends Seeder
             'notification_time' => now()->addMinutes(30),
             'repetition' => 'daily',
         ]); */
-        Notification::factory()->count(8)->create();
+        dose_reminder::factory()->count(8)->create();
     }
 }

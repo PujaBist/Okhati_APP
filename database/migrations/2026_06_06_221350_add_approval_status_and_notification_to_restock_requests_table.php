@@ -19,14 +19,10 @@ return new class extends Migration
             
             // Track who approved/rejected and when
             $table->foreignId('reviewed_by')->nullable()->after('user_id')->constrained('users')->nullOnDelete();
-            $table->timestamp('reviewed_at')->nullable()->after('notified_at');
-            
-            // Track if pharmacy was notified about approval/rejection
-            $table->boolean('pharmacy_notified')->default(false)->after('reviewed_at');
-            $table->timestamp('pharmacy_notified_at')->nullable()->after('pharmacy_notified');
-            
-            // Optional rejection reason or approval notes
-            $table->text('review_notes')->nullable()->after('pharmacy_notified_at');
+$table->timestamp('reviewed_at')->nullable()->after('reviewed_by');
+$table->boolean('pharmacy_notified')->default(false)->after('reviewed_at');
+$table->timestamp('pharmacy_notified_at')->nullable()->after('pharmacy_notified');
+$table->text('review_notes')->nullable()->after('pharmacy_notified_at');
         });
     }
 

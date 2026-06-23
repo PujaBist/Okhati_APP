@@ -14,9 +14,9 @@ class DatabaseSeeder extends Seeder
             GenericSeeder::class,
             MedicineSeeder::class,
             DoseSeeder::class,
-            DispatchSeeder::class,
+         
             PharmacyUserLinkSeeder::class,
-            NotificationSeeder::class,
+            Dose_remindersSeeder::class,
         ]);
     }
 }

@@ -3,13 +3,14 @@
 namespace Database\Factories;
 
 use App\Models\Dose;
-use App\Models\Notification;
+use App\Models\dose_reminder;
+
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<Notification>
+ * @extends Factory<dose_reminder>
  */
-class NotificationFactory extends Factory
+class Dose_reminderFactory extends Factory
 {
     /**
      * Define the model's default state.
