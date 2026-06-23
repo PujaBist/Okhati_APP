@@ -1,55 +1,48 @@
 <?php
 
-namespace App\Filament\Resources\Users\Tables;
+namespace App\Filament\Resources\Users;
 
-use App\Enums\AccountStatus;
+use App\Filament\Resources\Users\Pages\CreateUser;
+use App\Filament\Resources\Users\Pages\EditUser;
+use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\Schemas\UserForm;
+use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
-use Filament\Actions\Action;
-use Filament\Actions\EditAction;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Textarea;
-use Filament\Notifications\Notification;
-use Filament\Tables\Columns\TextColumn;
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Support\Carbon;
 
-class UsersTable
+class UserResource extends Resource
 {
-    public static function configure(Table $table): Table
+    protected static ?string $model = User::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    public static function form(Schema $schema): Schema
     {
-        return $table
-            ->columns([
-                TextColumn::make('name')->searchable(),
-                TextColumn::make('email')->searchable(),
+        return UserForm::configure($schema);
+    }
 
-                TextColumn::make('status')
-                    ->badge()
-                    ->formatStateUsing(fn (AccountStatus $state) => $state->label())
-                    ->color(fn (AccountStatus $state) => $state->color())
-                    ->sortable(),
-            ])
-            ->recordActions([
-                EditAction::make(),
+    public static function table(Table $table): Table
+    {
+        return UsersTable::configure($table);
+    }
 
-                Action::make('ban')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->visible(fn (User $record) => ! $record->isBanned())
-                    ->schema([
-                        Textarea::make('reason')->required()->maxLength(1000),
-                        DateTimePicker::make('banned_until')
-                            ->helperText('Leave empty for a permanent ban.')
-                            ->minDate(now()),
-                    ])
-                    ->action(function (User $record, array $data) {
-                        $until = filled($data['banned_until'] ?? null)
-                            ? Carbon::parse($data['banned_until'])
-                            : null;
+    public static function canEdit($record): bool
+    {
+        return true;
+    }
 
-                        $record->ban($data['reason'], auth()->id(), $until);
-
-                        Notification::make()->title('Account banned')->danger()->send();
-                    }),
-            ]);
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListUsers::route('/'),
+            'create' => CreateUser::route('/create'),
+            'edit' => EditUser::route('/{record}/edit'),
+        ];
     }
 }
