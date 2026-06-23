@@ -18,9 +18,24 @@ class UsersTable
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('email')->searchable(),
                 //TextColumn::make('password')->hashed(),
-                TextColumn::make('status')->badge(),
-                TextColumn::make('role')->badge(),
+                //TextColumn::make('status')->badge(),
+                 TextColumn::make('status')
+                ->badge()
+                ->color(fn (string $state): string => match ($state) {
+                    'active' => 'success',
+                    'inactive' => 'warning',
+                    'banned' => 'danger',
+                    default => 'gray',
+                }),
+
+            TextColumn::make('banned_until')
+                ->dateTime()
+                ->placeholder('N/A'),
+                TextColumn::make('roles.name')
+    ->badge(),
+    
             ])
+            
             ->filters([
                 //
             ])

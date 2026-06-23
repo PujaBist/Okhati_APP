@@ -25,6 +25,9 @@ class User extends Authenticatable implements FilamentUser, HasEmailAuthenticati
         'name',
         'email',
         'password',
+            'status',
+    'banned_until',
+    
         'phone',
         'otp',                    // Add this (your existing OTP column)
         'otp_expires_at',         // Add this (your existing column)
@@ -36,6 +39,7 @@ class User extends Authenticatable implements FilamentUser, HasEmailAuthenticati
         'password',
         'remember_token',
         'otp_expires_at' => 'datetime',
+        
     ];
 
     protected function casts(): array
@@ -43,6 +47,7 @@ class User extends Authenticatable implements FilamentUser, HasEmailAuthenticati
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+                'banned_until' => 'datetime',
         ];
     }
 
@@ -63,16 +68,12 @@ public function doses(): HasMany
     return $this->hasMany(Dose::class);
 }
 
-public function dispatches(): HasMany
-{
-    return $this->hasMany(Dispatch::class);
-}
 
-public function dispatchedOrders(): HasMany
+/* public function dispatchedOrders(): HasMany
 {
     return $this->hasMany(Dispatch::class, 'dispatched_by');
 }
-
+ */
 public function isPharmacist(): bool
 {
     return $this->hasRole('pharmacist');
@@ -123,5 +124,16 @@ public function hasCompletedPharmacyProfile(): bool
             'user'=>$this->isuser(),
             default => false,
         };
+    }
+       public function isBanned(): bool
+    {
+        return $this->status === 'banned';
+    }
+
+    public function isCurrentlyBanned(): bool
+    {
+        return $this->status === 'banned'
+            && $this->banned_until
+            && now()->lt($this->banned_until);
     }
 }

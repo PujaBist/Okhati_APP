@@ -15,8 +15,7 @@ return new class extends Migration {
             $table->string('name');
             $table->string('email')->unique();
             $table->string('password');
-            $table->enum('role', ['admin', 'doctor', 'patient', 'pharmacist'])->default('patient');
-            // OTP system
+           
             $table->string('otp')->nullable();
             $table->timestamp('otp_expires_at')->nullable();
 
