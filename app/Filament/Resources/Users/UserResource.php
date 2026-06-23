@@ -26,7 +26,15 @@ class UserResource extends Resource
     {
         return UserForm::configure($schema);
     }
-
+// Registers the Providers panel so it appears on the user's page.
+// This is what makes a user's linked pharmacies visible to admins —
+// the "providers" half of the full-account-context story.
+public static function getRelations(): array
+{
+    return [
+        RelationManagers\PharmacyUserLinksRelationManager::class,
+    ];
+}
     public static function table(Table $table): Table
     {
         return UsersTable::configure($table);
