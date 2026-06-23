@@ -42,6 +42,13 @@ class User extends Authenticatable implements FilamentUser, HasEmailAuthenticati
         'remember_token',
     ];
 
+protected $casts = [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+        'status' => \App\Enums\AccountStatus::class,
+        'banned_until' => 'datetime',
+        'otp_expires_at' => 'datetime',
+    ];
     protected function casts(): array
     {
         return [

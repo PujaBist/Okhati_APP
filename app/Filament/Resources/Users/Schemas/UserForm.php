@@ -48,9 +48,8 @@ Select::make('role')
         'admin' => 'Admin',
         'pharmacist' => 'Pharmacist',
         'user' => 'User',
-    ])
-    ])
-    ->required();
-
+    ])->required(),
+    
+        ]);
     }
 }
