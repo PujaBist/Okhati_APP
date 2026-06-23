@@ -8,6 +8,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -20,6 +21,7 @@ class UsersTable
     public static function configure(Table $table): Table
     {
         return $table
+         ->recordUrl(fn ($record) => \App\Filament\Resources\Users\UserResource::getUrl('view', ['record' => $record]))
             ->columns([
                 TextColumn::make('id')->sortable(),
                 TextColumn::make('name')->searchable(),
@@ -43,6 +45,7 @@ class UsersTable
                 //
             ])
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
 
                 Action::make('deactivate')
