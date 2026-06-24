@@ -1,13 +1,13 @@
 <?php
 
 namespace App\Models;
-
 use App\Enums\AccountStatus;
 use App\Models\Concerns\HasAccountStatus;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -60,6 +60,28 @@ protected $casts = [
         ];
     }
 
+
+// People THIS user manages (their dependents).
+public function dependents(): BelongsToMany
+{
+    return $this->belongsToMany(
+        User::class,
+        'user_dependents',   // join table
+        'guardian_id',       // this user's column in the join table
+        'dependent_id'       // the related user's column
+    )->withPivot('relationship')->withTimestamps();
+}
+
+// People who manage THIS user (their guardians) — the reverse direction.
+public function guardians(): BelongsToMany
+{
+    return $this->belongsToMany(
+        User::class,
+        'user_dependents',
+        'dependent_id',      // flipped: this user is the dependent here
+        'guardian_id'
+    )->withPivot('relationship')->withTimestamps();
+}
     public function pharmacyUserLinks(): HasMany
     {
         return $this->hasMany(\App\Models\PharmacyUserLink::class, 'user_id');
