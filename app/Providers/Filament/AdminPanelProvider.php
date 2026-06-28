@@ -31,6 +31,7 @@ class AdminPanelProvider extends PanelProvider
      
             ->login()
             ->profile()
+             ->passwordReset()
             ->multiFactorAuthentication(
                 [
                     EmailAuthentication::make()
