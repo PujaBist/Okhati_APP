@@ -17,13 +17,10 @@ use Filament\Tables\Table;
  * user AND their providers together.
  *
  * Read-only by design: the story is about VIEWING context, not editing
- * relationships. Re-wiring which pharmacy serves a patient is a risky action
- * that shouldn't be one click away on a context screen.
+ * relationships.
  */
 class PharmacyUserLinksRelationManager extends RelationManager
 {
-    // Reads the User::pharmacyUserLinks() relationship — that's the reverse
-    // lookup ("this user's links") the panel iterates over.
     protected static string $relationship = 'pharmacyUserLinks';
 
     protected static ?string $title = 'Providers (linked pharmacies)';
@@ -34,15 +31,22 @@ class PharmacyUserLinksRelationManager extends RelationManager
             ->recordTitleAttribute('id')
             ->columns([
                 // WHICH provider — the admin's first question.
-                TextColumn::make('pharmacy.name')
+                TextColumn::make('pharmacy.pharmacy_name')
                     ->label('Pharmacy')
-                    ->searchable(),
+                    ->searchable()
+                    ->placeholder('—'),
 
-                // Verification matters in healthcare: an unverified provider
-                // linked to a patient is a flag worth seeing at a glance.
-                TextColumn::make('pharmacy.verification_status')
+                // Provider's operating status — flags a suspended/revoked
+                // pharmacy a patient is still linked to.
+                TextColumn::make('pharmacy.status')
                     ->label('Status')
                     ->badge()
+                    ->color(fn(?string $state): string => match ($state) {
+                        'active' => 'success',
+                        'suspended' => 'warning',
+                        'revoked' => 'danger',
+                        default => 'gray',
+                    })
                     ->placeholder('—'),
 
                 // WHEN the link formed — useful for investigating timelines.

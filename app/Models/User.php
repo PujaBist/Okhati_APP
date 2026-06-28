@@ -116,7 +116,10 @@ public function guardians(): BelongsToMany
     {
         return $this->pharmacy !== null;
     }
-
+public function profile()
+{
+    return $this->hasOne(UserProfile::class);
+}
     public function isAdmin(): bool
     {
         return $this->hasRole('admin');

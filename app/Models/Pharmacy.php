@@ -22,17 +22,18 @@ class Pharmacy extends Model
         'documents_path',
         'profile_completed',
         'is_approved',
+        'status',
+        'suspension_reason',
+        'suspended_by',
+        'suspended_at',
     ];
 
     protected $casts = [
-        'documents_path'  => 'array',
+        'documents_path'    => 'array',
         'profile_completed' => 'boolean',
-        'is_approved'     => 'boolean',
+        'is_approved'       => 'boolean',
+        'suspended_at'      => 'datetime',
     ];
-
-    // ──────────────────────────────────────────────
-    // Relationships
-    // ──────────────────────────────────────────────
 
     public function user(): BelongsTo
     {

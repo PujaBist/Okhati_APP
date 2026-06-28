@@ -30,7 +30,7 @@ class PharmacistPanelProvider extends PanelProvider
         return $panel
             ->id('pharmacist')
             ->path('pharmacist')
-            
+
             ->login()
             ->passwordReset()
             ->colors(['primary' => Color::Green])
@@ -40,11 +40,11 @@ class PharmacistPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Pharmacist/Widgets'), for: 'App\\Filament\\Pharmacist\\Widgets')
             ->widgets([
                 AccountWidget::class,
-                FilamentInfoWidget::class,  
-       
-        
+
+
+
             ])
-          
+
 
             ->middleware([
                 EncryptCookies::class,
