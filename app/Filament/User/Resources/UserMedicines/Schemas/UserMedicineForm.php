@@ -2,6 +2,12 @@
 
 namespace App\Filament\User\Resources\UserMedicines\Schemas;
 
+use App\Models\Medicine;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 class UserMedicineForm
@@ -10,7 +16,103 @@ class UserMedicineForm
     {
         return $schema
             ->components([
-                //
+                Section::make('Medicine')
+                    ->columns(2)
+                    ->components([
+                        // CA-04: pick from catalog if it exists, otherwise type a custom name
+                        Select::make('medicine_id')
+                            ->label('Select from catalog (optional)')
+                            ->relationship('catalogMedicine', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->helperText('If your medicine isn\'t listed, leave this empty and type the name below.')
+                            ->live()
+                            ->afterStateUpdated(function ($state, callable $set) {
+                                if ($state) {
+                                    $medicine = Medicine::find($state);
+                                    if ($medicine) {
+                                        $set('name', $medicine->name);
+                                    }
+                                }
+                            })
+                            ->columnSpanFull(),
+
+                        TextInput::make('name')
+                            ->label('Medicine Name')
+                            ->required()
+                            ->maxLength(255)
+                            ->helperText('Auto-filled if selected above, or type your own.')
+                            ->columnSpanFull(),
+
+                        TextInput::make('dosage')
+                            ->label('Dosage')
+                            ->placeholder('e.g. 500mg, 2 tablets')
+                            ->maxLength(100),
+
+                        // CA-05: photo
+                        FileUpload::make('photo')
+                            ->label('Medicine Photo')
+                            ->image()
+                            ->imageEditor()
+                            ->disk('public')
+                            ->directory('user-medicines')
+                            ->maxSize(2048)
+                            ->columnSpanFull(),
+                    ]),
+
+                Section::make('Frequency')
+                    ->description('How often should this medicine be taken?')
+                    ->columns(2)
+                    ->components([
+                        TextInput::make('frequency_count')
+                            ->label('Times')
+                            ->numeric()
+                            ->required()
+                            ->default(1)
+                            ->minValue(1)
+                            ->maxValue(24),
+
+                        Select::make('frequency_unit')
+                            ->label('Per')
+                            ->required()
+                            ->native(false)
+                            ->default('daily')
+                            ->options([
+                                'daily' => 'Day',
+                                'weekly' => 'Week',
+                                'monthly' => 'Month',
+                            ]),
+                    ]),
+
+                Section::make('Schedule & Status')
+                    ->columns(3)
+                    ->components([
+                        DatePicker::make('start_date')
+                            ->label('Start Date')
+                            ->required()
+                            ->native(false)
+                            ->default(now())
+                            ->displayFormat('d M Y'),
+
+                        DatePicker::make('end_date')
+                            ->label('End Date')
+                            ->helperText('Leave empty if ongoing')
+                            ->native(false)
+                            ->displayFormat('d M Y')
+                            ->afterOrEqual('start_date'),
+
+                        // CA-07: status shown in list
+                        Select::make('status')
+                            ->required()
+                            ->native(false)
+                            ->default('active')
+                            ->options([
+                                'active' => 'Active',
+                                'paused' => 'Paused',
+                                'completed' => 'Completed',
+                            ]),
+                    ]),
             ]);
     }
 }
