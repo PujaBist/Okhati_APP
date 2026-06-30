@@ -8,19 +8,21 @@ use App\Filament\User\Resources\UserMedicines\Pages\ListUserMedicines;
 use App\Filament\User\Resources\UserMedicines\Schemas\UserMedicineForm;
 use App\Filament\User\Resources\UserMedicines\Tables\UserMedicinesTable;
 use App\Models\UserMedicine;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserMedicineResource extends Resource
 {
     protected static ?string $model = UserMedicine::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string | \BackedEnum | null $navigationIcon = Heroicon::OutlinedBeaker;
 
-    protected static ?string $recordTitleAttribute = 'name';
+    protected static ?string $navigationLabel = 'My Medicines';
+
+    protected static ?string $modelLabel = 'Medicine';
 
     public static function form(Schema $schema): Schema
     {
@@ -32,19 +34,19 @@ class UserMedicineResource extends Resource
         return UserMedicinesTable::configure($table);
     }
 
-    public static function getRelations(): array
+    public static function getEloquentQuery(): Builder
     {
-        return [
-            //
-        ];
+        // Every user only sees and manages their own tracked medicines
+        return parent::getEloquentQuery()
+            ->where('user_id', auth()->id());
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ListUserMedicines::route('/'),
+            'index'  => ListUserMedicines::route('/'),
             'create' => CreateUserMedicine::route('/create'),
-            'edit' => EditUserMedicine::route('/{record}/edit'),
+            'edit'   => EditUserMedicine::route('/{record}/edit'),
         ];
     }
 }
