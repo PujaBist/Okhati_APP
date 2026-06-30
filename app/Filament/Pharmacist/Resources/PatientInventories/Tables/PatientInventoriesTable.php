@@ -1,128 +1,82 @@
 <?php
 
-namespace App\Filament\User\Resources\PatientInventories\Tables;
+namespace App\Filament\Pharmacist\Resources\PatientInventories\Tables;
 
 use App\Models\PatientInventory;
-use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
+use App\Models\RestockRequest;
 use Filament\Tables\Table;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Actions\Action; // Use this import
+use Filament\Tables\Grouping\Group;
+use Filament\Notifications\Notification;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Forms;
 
 class PatientInventoriesTable
 {
     public static function configure(Table $table): Table
     {
+        $userId = request()->query('tableFilters')['user_id']['value'] ?? null;
+
         return $table
+            ->query(
+                PatientInventory::query()
+                    ->with(['user', 'medicine'])
+                    ->when($userId, fn ($query) => $query->where('user_id', $userId))
+            )
+            ->groups([Group::make('user.name')->label('Patient')])
+            ->defaultGroup('user.name')
             ->columns([
-                TextColumn::make('userMedicine.name')
-                    ->label('Medicine')
-                    ->searchable()
-                    ->sortable()
-                    ->weight('semibold'),
-
-                // CA-18
-                TextColumn::make('current_stock')
-                    ->label('Stock')
-                    ->sortable()
-                    ->suffix(' units'),
-
-                // CA-19
-                TextColumn::make('low_stock_threshold')
-                    ->label('Threshold')
-                    ->suffix(' units'),
-
-                TextColumn::make('alert_status')
-                    ->label('Status')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'critical' => 'danger',
-                        'low'      => 'warning',
-                        default    => 'success',
-                    }),
-
-                TextColumn::make('days_remaining')
-                    ->label('Days Left')
-                    ->placeholder('—'),
-
-                TextColumn::make('updated_at')
-                    ->label('Last Updated')
-                    ->dateTime('d M Y, h:i A')
-                    ->sortable(),
+                TextColumn::make('medicine.name')->label('Medication')->weight('bold')->searchable(),
+                TextColumn::make('current_stock')->label('Stock On-Hand')->badge()
+                    ->color(fn ($record) => $record->isCritical() ? 'danger' : ($record->isLowStock() ? 'warning' : 'success')),
+                TextColumn::make('alert_status')->label('Alert Level')->badge(),
             ])
             ->filters([
-                SelectFilter::make('alert_status')
-                    ->options([
-                        'normal'   => 'Normal',
-                        'low'      => 'Low',
-                        'critical' => 'Critical',
-                    ]),
+                SelectFilter::make('user_id')->label('Patient')->relationship('user', 'name')->default($userId), 
             ])
-            ->recordActions([
-                // CA-20: manual stock adjustment with history log
-                Action::make('adjustStock')
-                    ->label('Adjust Stock')
-                    ->icon('heroicon-o-arrow-path')
-                    ->color('info')
-                    ->schema([
-                        Select::make('direction')
-                            ->label('Adjustment Type')
-                            ->options([
-                                'add'    => 'Add Stock (Refill)',
-                                'remove' => 'Remove Stock (Correction)',
-                            ])
-                            ->default('add')
-                            ->required()
-                            ->live()
-                            ->native(false),
+            ->actions([
+                // 1. Initiate Request (Only visible if stock is low)
+                \Filament\Actions\Action::make('initiateRequest')
+                    ->label('Initiate') 
+                    ->icon('heroicon-o-paper-airplane')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->visible(fn (PatientInventory $record) => $record->isLowStock() || $record->isCritical())
+                    ->disabled(fn ($record) => RestockRequest::where('user_id', $record->user_id)->where('status', 'pending')->exists())
+                    ->action(fn ($record) => RestockRequest::create([
+                        'pharmacy_id' => $record->pharmacy_id,
+                        'user_id' => $record->user_id,
+                        'status' => 'pending',
+                        'medicines_snapshot' => [['medicine_name' => $record->medicine->name, 'current_stock' => $record->current_stock]],
+                    ])),
 
-                        TextInput::make('amount')
-                            ->label('Quantity')
-                            ->numeric()
-                            ->required()
-                            ->minValue(1),
-
-                        Textarea::make('notes')
-                            ->label('Notes (optional)')
-                            ->maxLength(255),
+                // 2. Direct Restock (Always available if stock is low)
+                \Filament\Actions\Action::make('restock')
+                    ->label('Restock')
+                    ->icon('heroicon-o-truck')
+                    ->color('primary')
+                    ->visible(fn (PatientInventory $record) => $record->isLowStock() || $record->isCritical())
+                    ->form([
+                        Forms\Components\TextInput::make('quantity_to_dispatch')->numeric()->required(),
+                        Forms\Components\TextInput::make('frequency')->required(),
+                        Forms\Components\TextInput::make('dosage_time')->required(),
+                        Forms\Components\Textarea::make('prescription_details')->required(),
+                        Forms\Components\DateTimePicker::make('dispatch_date_time')->default(now())->required(),
+                        Forms\Components\Textarea::make('notes'),
+                        Forms\Components\TextInput::make('otp_input')->label('OTP (Optional)')->numeric(),
                     ])
                     ->action(function (PatientInventory $record, array $data) {
-                        $amount = $data['direction'] === 'remove'
-                            ? -abs((int) $data['amount'])
-                            : abs((int) $data['amount']);
+                        $restock = RestockRequest::create(array_merge($data, [
+                            'pharmacy_id' => $record->pharmacy_id,
+                            'user_id'     => $record->user_id,
+                            'status'      => 'fulfilled',
+                            'medicines_snapshot' => [['medicine_name' => $record->medicine->name, 'current_stock' => $record->current_stock]],
+                        ]));
 
-                        $reason = $data['direction'] === 'remove' ? 'correction' : 'refill';
-
-                        $record->adjustStock($amount, $reason, $data['notes'] ?? null);
-
-                        Notification::make()
-                            ->title('Stock updated')
-                            ->body("New stock level: {$record->current_stock} units")
-                            ->success()
-                            ->send();
+                        $restock->fulfill();
+                        Notification::make()->success()->title('Restock Successful')->send();
                     }),
-
-                // View adjustment history
-                Action::make('viewHistory')
-                    ->label('History')
-                    ->icon('heroicon-o-clock')
-                    ->color('gray')
-                    ->modalHeading('Stock Adjustment History')
-                    ->modalContent(fn (PatientInventory $record) => view(
-                        'filament.user.inventory.adjustment-history',
-                        ['adjustments' => $record->adjustments]
-                    ))
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Close'),
-
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->defaultSort('alert_status', 'desc');
+            ]);
     }
 }

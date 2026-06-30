@@ -1,11 +1,13 @@
 <?php
 
-namespace App\Filament\User\Resources\PatientInventories\Schemas;
+namespace App\Filament\Pharmacist\Resources\PatientInventories\Schemas;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
+use Filament\Forms\Components\Hidden;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 class PatientInventoryForm
@@ -14,56 +16,60 @@ class PatientInventoryForm
     {
         return $schema
             ->components([
-                Section::make('Inventory Setup')
-                    ->columns(2)
-                    ->components([
-                        // CA-18: choose which of the user's own tracked medicines this inventory is for
-                        Select::make('medicine_id')
-                            ->label('Medicine')
-                            ->relationship(
-                                name: 'userMedicine',
-                                titleAttribute: 'name',
-                                modifyQueryUsing: fn ($query) => $query->where('user_id', Auth::id()),
-                            )
+                Section::make('Patient Medicine Cabinet')
+                    ->description('Set up medication metrics and safety limits for this patient.')
+                    ->schema([
+                        // 🚀 ULTIMATE FIX: Injects pharmacy_id right into the form's active lifecycle tracking matrix
+                        Hidden::make('pharmacy_id')
+                            ->default(fn () => Auth::user()->pharmacy_id)
+                            ->required(),
+
+                        Select::make('user_id')
+                            ->label('Select Linked Patient')
                             ->searchable()
                             ->preload()
                             ->required()
-                            ->native(false)
-                            ->columnSpanFull(),
+                            ->options(function () {
+                                $pharmacyId = Auth::user()->pharmacy_id;
 
-                        // CA-18: current stock
-                        TextInput::make('current_stock')
-                            ->label('Current Stock')
-                            ->numeric()
-                            ->required()
-                            ->default(0)
-                            ->minValue(0)
-                            ->suffix('units'),
+                                return User::whereHas('pharmacyUserLinks', function ($query) use ($pharmacyId) {
+                                    $query->where('pharmacy_id', $pharmacyId);
+                                })->pluck('name', 'id');
+                            }),
 
-                        // CA-19: configurable threshold
-                        TextInput::make('low_stock_threshold')
-                            ->label('Low Stock Alert Threshold')
-                            ->numeric()
-                            ->required()
-                            ->default(5)
-                            ->minValue(0)
-                            ->helperText('You\'ll be alerted when stock falls to or below this number.')
-                            ->suffix('units'),
-
+                        Select::make('medicine_id')
+                            ->label('Select Medication')
+                            ->relationship('medicine', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+                        
                         Select::make('frequency')
-                            ->label('Consumption Frequency')
-                            ->required()
-                            ->native(false)
-                            ->default('daily')
+                            ->label('Frequency')
                             ->options([
-                                'hourly'   => 'Hourly',
-                                'daily'    => 'Daily',
-                                'weekly'   => 'Weekly',
-                                '15_days'  => 'Every 15 Days',
-                                'monthly'  => 'Monthly',
+                                'hourly' => 'Hourly',
+                                'daily' => 'Daily',
+                                'weekly' => 'Weekly',
+                                '15_days' => 'Every 15 Days',
+                                'monthly' => 'Monthly',
+                                'custom' => 'Custom',
                             ])
-                            ->helperText('Used to estimate days remaining.'),
-                    ]),
+                            ->default('daily')
+                            ->required()
+                            ->helperText('How often does the patient take this medicine?'),
+
+                        TextInput::make('current_stock')
+                            ->label('Current On-Hand Quantity')
+                            ->numeric()
+                            ->default(0)
+                            ->required(),
+
+                        TextInput::make('low_stock_threshold')
+                            ->label('Low Stock Warning Threshold')
+                            ->numeric()
+                            ->default(5)
+                            ->required(),
+                    ])->columns(2)
             ]);
     }
 }
