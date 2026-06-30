@@ -16,4 +16,10 @@ class EditPatientInventory extends EditRecord
             DeleteAction::make(),
         ];
     }
+
+    protected function afterSave(): void
+    {
+        // Re-evaluate alert status if threshold or stock was changed manually
+        $this->record->updateAlertStatus();
+    }
 }
