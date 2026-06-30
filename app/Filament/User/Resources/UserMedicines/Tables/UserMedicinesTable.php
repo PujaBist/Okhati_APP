@@ -22,7 +22,14 @@ class UserMedicinesTable
             ->columns([
                 ImageColumn::make('photo')
                     ->label('')
+                    ->disk('public')
                     ->circular()
+                    ->extraImgAttributes(fn ($record) => [
+                        'loading' => 'lazy',
+                        'src' => $record->photo
+                            ? \Illuminate\Support\Facades\Storage::disk('public')->url($record->photo) . '?v=' . $record->updated_at?->timestamp
+                            : null,
+                    ])
                     ->defaultImageUrl(url('/images/medicine-placeholder.png')),
 
                 TextColumn::make('name')

@@ -54,6 +54,7 @@ class UserMedicineForm
                         FileUpload::make('photo')
                             ->label('Medicine Photo')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/jfif', '.jfif'])
                             ->imageEditor()
                             ->disk('public')
                             ->directory('user-medicines')

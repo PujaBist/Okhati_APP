@@ -16,4 +16,10 @@ class EditUserMedicine extends EditRecord
             DeleteAction::make(),
         ];
     }
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        \Illuminate\Support\Facades\Log::info('SAVE DATA:', $data);
+ 
+        return $data;
+    }
 }
