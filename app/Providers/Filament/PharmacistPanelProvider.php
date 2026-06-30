@@ -2,9 +2,10 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Pharmacist\Widgets\LinkPatientWidget;
-use Filament\View\PanelsRenderHook;
-use Illuminate\Support\Facades\Blade;
+use App\Filament\Pharmacist\Pages\EditProfile;
+
+use Filament\Navigation\MenuItem;
+
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -33,10 +34,18 @@ class PharmacistPanelProvider extends PanelProvider
 
             ->login()
             ->passwordReset()
+            
+               ->userMenuItems([
+            'profile' => MenuItem::make()
+                ->label('Edit Profile')
+                ->icon('heroicon-o-user-circle')
+                ->url(fn (): string => EditProfile::getUrl()),
+        ])
             ->colors(['primary' => Color::Green])
             ->discoverResources(in: app_path('Filament/Pharmacist/Resources'), for: 'App\\Filament\\Pharmacist\\Resources')
             ->discoverPages(in: app_path('Filament/Pharmacist/Pages'), for: 'App\\Filament\\Pharmacist\\Pages')
-            ->pages([Dashboard::class])
+            ->pages([Dashboard::class,
+            EditProfile::class])
             ->discoverWidgets(in: app_path('Filament/Pharmacist/Widgets'), for: 'App\\Filament\\Pharmacist\\Widgets')
             ->widgets([
                 AccountWidget::class,
