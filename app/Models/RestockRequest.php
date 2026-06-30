@@ -29,13 +29,13 @@ class RestockRequest extends Model
     ];
 
     protected $casts = [
-        'notified_at'          => 'datetime',
-        'reviewed_at'          => 'datetime',
+        'notified_at' => 'datetime',
+        'reviewed_at' => 'datetime',
         'pharmacy_notified_at' => 'datetime',
-        'fulfilled_at'         => 'datetime',
-        'dispatch_date_time'   => 'datetime', // New
-        'medicines_snapshot'   => 'array',
-        'pharmacy_notified'    => 'boolean',
+        'fulfilled_at' => 'datetime',
+        'dispatch_date_time' => 'datetime', // New
+        'medicines_snapshot' => 'array',
+        'pharmacy_notified' => 'boolean',
     ];
 
     // ─────────────────────────────────────────────────────────────
@@ -98,35 +98,40 @@ class RestockRequest extends Model
 
     public function fulfill(): void
     {
-        // Pre-fetch all medicines and inventories in one query (eliminates N+1)
         $medicineNames = collect($this->medicines_snapshot)->pluck('medicine_name')->filter();
-        
+
         if ($medicineNames->isEmpty()) {
             $this->update(['status' => 'fulfilled', 'fulfilled_at' => now()]);
             return;
         }
-        
-        // Single query with eager loading
-        $inventories = \App\Models\PatientInventory::where('user_id', $this->user_id)
-            ->whereHas('medicine', fn($q) => $q->whereIn('name', $medicineNames))
-            ->with('medicine')
-            ->get()
-            ->keyBy('medicine.name');
 
-        // Update stock without additional queries
+        // PatientInventory now links to user_medicines, not the catalog `medicines` table
+        $inventories = \App\Models\PatientInventory::where('user_id', $this->user_id)
+            ->whereHas('userMedicine', fn($q) => $q->whereIn('name', $medicineNames))
+            ->with('userMedicine')
+            ->get()
+            ->keyBy(fn($inventory) => $inventory->userMedicine->name);
+
         foreach ($this->medicines_snapshot as $snapshot) {
             $medicineName = $snapshot['medicine_name'] ?? null;
-            if (!$medicineName) continue;
-            
+            if (!$medicineName)
+                continue;
+
             $inventory = $inventories->get($medicineName);
             if ($inventory) {
                 $incrementAmount = $this->quantity_to_dispatch ?? 30;
-                $inventory->increment('current_stock', $incrementAmount);
-                $inventory->updateAlertStatus();
+
+                // CA-21: in-app approval already happened (this method runs after approval);
+                // CA-20: log this as a stock adjustment for history/audit purposes
+                $inventory->adjustStock(
+                    amount: $incrementAmount,
+                    reason: 'restock_approval',
+                    notes: "Fulfilled via restock request #{$this->id} from pharmacy."
+                );
             }
         }
 
-        // Mark as fulfilled
         $this->update(['status' => 'fulfilled', 'fulfilled_at' => now()]);
     }
+
 }
