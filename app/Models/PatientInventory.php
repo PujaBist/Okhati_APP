@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PatientInventory extends Model
 {
@@ -27,7 +28,7 @@ class PatientInventory extends Model
     public static function syncFromDoses($userId, $pharmacyId)
     {
         $user = \App\Models\User::with('doses.medicine')->find($userId);
-        
+
         if (!$user) return;
 
         foreach ($user->doses as $dose) {
@@ -39,31 +40,37 @@ class PatientInventory extends Model
                     'frequency' => $dose->frequency ?? 'daily',
                 ]
             );
-            
-            // This ensures every synced item gets the alert status calculated immediately
+
             $inventory->updateAlertStatus();
         }
     }
 
     // --- Relationships ---
-// In App\Models\PatientInventory.php
 
-public function getIsLowStockAttribute(): bool
-{
-    // If the patient consumes, for example, 3 per day
-    // and we want to restock when there are 2 days remaining (3 * 2 = 6)
-    $threshold = $this->calculateDailyConsumption() * 2; 
-    
-    return $this->current_stock <= $threshold;
-}
+    public function getIsLowStockAttribute(): bool
+    {
+        $threshold = $this->calculateDailyConsumption() * 2;
+
+        return $this->current_stock <= $threshold;
+    }
+
     public function pharmacy(): BelongsTo { return $this->belongsTo(Pharmacy::class); }
-    public function medicine(): BelongsTo { return $this->belongsTo(Medicine::class); }
+
+    // CA-18 to CA-21: now points to the patient's personal tracked medicine, not the catalog
+    public function userMedicine(): BelongsTo { return $this->belongsTo(UserMedicine::class, 'medicine_id'); }
+
     public function user(): BelongsTo { return $this->belongsTo(User::class, 'user_id'); }
     public function approver(): BelongsTo { return $this->belongsTo(User::class, 'approved_by_id'); }
     public function acknowledgedBy(): BelongsTo { return $this->belongsTo(User::class, 'acknowledged_by'); }
 
+    // CA-20: stock adjustment history
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(StockAdjustment::class)->latest();
+    }
+
     // --- Inventory Logic ---
-    
+
     public function isLowStock(): bool { return $this->current_stock <= $this->low_stock_threshold; }
 
     public function isCritical(): bool { return $this->current_stock <= ($this->low_stock_threshold / 2); }
@@ -90,7 +97,7 @@ public function getIsLowStockAttribute(): bool
     {
         $this->daily_consumption_rate = $this->calculateDailyConsumption();
         $this->days_remaining = $this->calculateDaysRemaining();
-        
+
         if ($this->isCritical()) {
             $this->alert_status = 'critical';
         } elseif ($this->isLowStock()) {
@@ -109,5 +116,28 @@ public function getIsLowStockAttribute(): bool
             'alert_acknowledged_at' => now(),
             'acknowledged_by' => $acknowledgedBy ?? auth()->id(),
         ]);
+    }
+
+    /**
+     * CA-20: Manually adjust stock (e.g. after a refill), logging a history entry.
+     */
+    public function adjustStock(int $amount, string $reason = 'refill', ?string $notes = null): StockAdjustment
+    {
+        $previousStock = $this->current_stock;
+        $newStock = max(0, $previousStock + $amount);
+
+        $adjustment = $this->adjustments()->create([
+            'user_id'         => auth()->id() ?? $this->user_id,
+            'previous_stock'  => $previousStock,
+            'adjustment'      => $amount,
+            'new_stock'       => $newStock,
+            'reason'          => $reason,
+            'notes'           => $notes,
+        ]);
+
+        $this->current_stock = $newStock;
+        $this->updateAlertStatus(); // also saves the model
+
+        return $adjustment;
     }
 }
