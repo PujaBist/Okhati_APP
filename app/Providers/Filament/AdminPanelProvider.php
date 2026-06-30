@@ -2,10 +2,12 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\EditProfile;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\MenuItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -30,7 +32,6 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
      
             ->login()
-            ->profile()
              ->passwordReset()
             ->multiFactorAuthentication(
                 [
@@ -42,14 +43,23 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Amber,
             ])
-            ->pages([
-                Dashboard::class,
-            ])
+            
+                ->pages([
+    Dashboard::class,
+    EditProfile::class,
+])
+           
             ->discoverResources(
                 in: app_path('Filament/Resources'),
                 for: 'App\\Filament\\Resources'
             )
-          
+            
+               ->userMenuItems([
+            'profile' => MenuItem::make()
+                ->label('Edit Profile')
+                ->icon('heroicon-o-user-circle')
+                ->url(fn (): string => EditProfile::getUrl()),
+        ])
             ->discoverWidgets(
                 in: app_path('Filament/Widgets'),
                 for: 'App\\Filament\\Widgets'
