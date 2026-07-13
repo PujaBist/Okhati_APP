@@ -13,6 +13,28 @@ return new class extends Migration
     {
         Schema::create('guardian_invitations', function (Blueprint $table) {
             $table->id();
+
+            // Patient (dependent) who generated the OTP
+            $table->foreignId('dependent_id')
+                ->constrained('users')
+                ->cascadeOnDelete();
+
+            // 6-digit OTP
+            $table->string('otp', 6);
+
+            // OTP expiration time (20 minutes)
+            $table->timestamp('expires_at');
+
+            // Guardian who accepted the invitation
+            $table->foreignId('guardian_id')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelete();
+
+            // Invitation status
+            $table->enum('status', ['pending', 'accepted', 'expired'])
+                ->default('pending');
+
             $table->timestamps();
         });
     }
