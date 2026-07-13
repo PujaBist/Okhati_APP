@@ -5,8 +5,11 @@ namespace App\Filament\User\Resources\UserMedicines\Schemas;
 use App\Models\Medicine;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -19,7 +22,6 @@ class UserMedicineForm
                 Section::make('Medicine')
                     ->columns(2)
                     ->components([
-                        // CA-04: pick from catalog if it exists, otherwise type a custom name
                         Select::make('medicine_id')
                             ->label('Select from catalog (optional)')
                             ->relationship('catalogMedicine', 'name')
@@ -103,7 +105,6 @@ class UserMedicineForm
                             ->displayFormat('d M Y')
                             ->afterOrEqual('start_date'),
 
-                        // CA-07: status shown in list
                         Select::make('status')
                             ->required()
                             ->native(false)
@@ -113,6 +114,47 @@ class UserMedicineForm
                                 'paused' => 'Paused',
                                 'completed' => 'Completed',
                             ]),
+                    ]),
+
+                // CA-10: reminder times inline — no separate resource needed
+                Section::make('Reminders')
+                    ->description('Set one or more times to be reminded to take this medicine.')
+                    ->components([
+                        Repeater::make('reminders')
+                            ->relationship('reminders')
+                            ->schema([
+                                // CA-10: custom time per reminder
+                                TimePicker::make('remind_at')
+                                    ->label('Reminder Time')
+                                    ->required()
+                                    ->seconds(false),
+
+                                // CA-14: configurable snooze
+                                Select::make('snooze_duration')
+                                    ->label('Snooze Duration')
+                                    ->options([
+                                        5 => '5 minutes',
+                                        10 => '10 minutes',
+                                        15 => '15 minutes',
+                                    ])
+                                    ->default(10)
+                                    ->native(false)
+                                    ->required(),
+
+                                Toggle::make('is_active')
+                                    ->label('Active')
+                                    ->default(true)
+                                    ->inline(false),
+                            ])
+                            ->columns(3)
+                            ->addActionLabel('+ Add Reminder Time')
+                            ->defaultItems(0)
+                            ->reorderable(false)
+                            ->mutateRelationshipDataBeforeCreateUsing(function (array $data): array {
+                                $data['user_id'] = auth()->id();
+                                return $data;
+                            })
+                            ->columnSpanFull(),
                     ]),
             ]);
     }

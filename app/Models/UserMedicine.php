@@ -29,8 +29,8 @@ class UserMedicine extends Model
     protected function casts(): array
     {
         return [
-            'start_date'      => 'date',
-            'end_date'        => 'date',
+            'start_date' => 'date',
+            'end_date' => 'date',
             'frequency_count' => 'integer',
         ];
     }
@@ -42,9 +42,6 @@ class UserMedicine extends Model
         return $this->belongsTo(User::class);
     }
 
-    /**
-     * Optional link to the pharmacy catalog medicine.
-     */
     public function catalogMedicine(): BelongsTo
     {
         return $this->belongsTo(Medicine::class, 'medicine_id');
@@ -55,24 +52,27 @@ class UserMedicine extends Model
         return $this->hasMany(MedicineLog::class);
     }
 
+    // CA-10: reminders inline relationship
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(Reminder::class);
+    }
+
     // ── Accessors ─────────────────────────────────────────────────────────────
 
     protected function photoUrl(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->photo ? Storage::url($this->photo) : null,
+            get: fn() => $this->photo ? Storage::url($this->photo) : null,
         );
     }
 
-    /**
-     * Human-readable frequency, e.g. "Twice daily", "3 times monthly".
-     */
     protected function frequencyLabel(): Attribute
     {
         return Attribute::make(
             get: function () {
                 $count = $this->frequency_count;
-                $unit  = $this->frequency_unit;
+                $unit = $this->frequency_unit;
 
                 $times = match ($count) {
                     1 => 'Once',
@@ -86,29 +86,25 @@ class UserMedicine extends Model
         );
     }
 
-    /**
-     * CA-08: mark a dose as taken right now.
-     */
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
     public function markTaken(): MedicineLog
     {
         return $this->logs()->create([
-            'user_id'      => $this->user_id,
-            'status'       => 'taken',
-            'logged_at'    => now(),
+            'user_id' => $this->user_id,
+            'status' => 'taken',
+            'logged_at' => now(),
             'scheduled_at' => now(),
         ]);
     }
 
-    /**
-     * CA-09: skip a dose with a reason (not counted as missed).
-     */
     public function markSkipped(string $reason): MedicineLog
     {
         return $this->logs()->create([
-            'user_id'      => $this->user_id,
-            'status'       => 'skipped',
-            'skip_reason'  => $reason,
-            'logged_at'    => now(),
+            'user_id' => $this->user_id,
+            'status' => 'skipped',
+            'skip_reason' => $reason,
+            'logged_at' => now(),
             'scheduled_at' => now(),
         ]);
     }

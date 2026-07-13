@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 
 class SendMedicineReminders implements ShouldQueue
 {
@@ -16,27 +17,37 @@ class SendMedicineReminders implements ShouldQueue
 
     public function handle(): void
     {
-        $now = now()->format('H:i');
+        $hour = now()->format('H');
+        $minute = now()->format('i');
 
-        // CA-11: find all active reminders scheduled for this exact minute
+        Log::info("SendMedicineReminders running at {$hour}:{$minute}");
+
         Reminder::query()
             ->where('is_active', true)
-            ->whereTime('remind_at', $now)
-            ->whereHas('userMedicine', fn ($q) => $q->where('status', 'active'))
+            ->whereRaw('HOUR(remind_at) = ?', [$hour])
+            ->whereRaw('MINUTE(remind_at) = ?', [$minute])
+            ->whereHas('userMedicine', fn($q) => $q->where('status', 'active'))
             ->with(['user', 'userMedicine'])
             ->each(function (Reminder $reminder) {
-                // CA-14: skip if currently snoozed
                 if ($reminder->isSnoozed()) {
+                    Log::info("Reminder {$reminder->id} is snoozed, skipping.");
                     return;
                 }
 
-                // Fire the notification
-                $reminder->user?->notify(
-                    new MedicineReminderNotification($reminder)
-                );
+                try {
+                    // CA-11: send email + Laravel database notification
+                    $reminder->user?->notify(new MedicineReminderNotification($reminder));
 
-                // Update last notified timestamp
-                $reminder->updateQuietly(['last_notified_at' => now()]);
+                    // CA-11: send Filament bell notification
+                    MedicineReminderNotification::sendFilamentNotification($reminder);
+
+                    $reminder->updateQuietly(['last_notified_at' => now()]);
+                    Log::info("Notification sent for reminder ID: {$reminder->id}");
+                } catch (\Exception $e) {
+                    Log::error("Failed to send notification for reminder {$reminder->id}: " . $e->getMessage());
+                }
             });
+
+        Log::info("SendMedicineReminders completed.");
     }
 }

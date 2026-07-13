@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\HasDatabaseNotifications;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
@@ -21,7 +22,7 @@ use Filament\Auth\MultiFactor\Email\Concerns\InteractsWithEmailAuthentication;
 
 class User extends Authenticatable implements FilamentUser, HasEmailAuthentication, MustVerifyEmail
 {
-    use HasFactory, Notifiable, HasRoles, HasApiTokens, InteractsWithEmailAuthentication, HasAccountStatus;
+    use HasFactory, Notifiable, HasRoles, HasApiTokens, InteractsWithEmailAuthentication, HasAccountStatus, HasDatabaseNotifications;
 
     protected $fillable = [
         'username',
@@ -42,7 +43,7 @@ class User extends Authenticatable implements FilamentUser, HasEmailAuthenticati
         'remember_token',
     ];
 
-protected $casts = [
+    protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'status' => \App\Enums\AccountStatus::class,
@@ -61,27 +62,27 @@ protected $casts = [
     }
 
 
-// People THIS user manages (their dependents).
-public function dependents(): BelongsToMany
-{
-    return $this->belongsToMany(
-        User::class,
-        'user_dependents',   // join table
-        'guardian_id',       // this user's column in the join table
-        'dependent_id'       // the related user's column
-    )->withPivot('relationship')->withTimestamps();
-}
+    // People THIS user manages (their dependents).
+    public function dependents(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            User::class,
+            'user_dependents',   // join table
+            'guardian_id',       // this user's column in the join table
+            'dependent_id'       // the related user's column
+        )->withPivot('relationship')->withTimestamps();
+    }
 
-// People who manage THIS user (their guardians) — the reverse direction.
-public function guardians(): BelongsToMany
-{
-    return $this->belongsToMany(
-        User::class,
-        'user_dependents',
-        'dependent_id',      // flipped: this user is the dependent here
-        'guardian_id'
-    )->withPivot('relationship')->withTimestamps();
-}
+    // People who manage THIS user (their guardians) — the reverse direction.
+    public function guardians(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            User::class,
+            'user_dependents',
+            'dependent_id',      // flipped: this user is the dependent here
+            'guardian_id'
+        )->withPivot('relationship')->withTimestamps();
+    }
     public function pharmacyUserLinks(): HasMany
     {
         return $this->hasMany(\App\Models\PharmacyUserLink::class, 'user_id');
@@ -116,10 +117,10 @@ public function guardians(): BelongsToMany
     {
         return $this->pharmacy !== null;
     }
-public function profile()
-{
-    return $this->hasOne(UserProfile::class);
-}
+    public function profile()
+    {
+        return $this->hasOne(UserProfile::class);
+    }
     public function isAdmin(): bool
     {
         return $this->hasRole('admin');
@@ -138,7 +139,7 @@ public function profile()
     public function canAccessPanel(Panel $panel): bool
     {
         // Deactivated or banned users can't reach any panel.
-        if (! $this->isActive()) {
+        if (!$this->isActive()) {
             return false;
         }
 
