@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Reminder;
 use App\Notifications\MedicineReminderNotification;
+use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -17,7 +18,7 @@ class SendMedicineReminders implements ShouldQueue
 
     public function handle(): void
     {
-        $hour = now()->format('H');
+        $hour   = now()->format('H');
         $minute = now()->format('i');
 
         Log::info("SendMedicineReminders running at {$hour}:{$minute}");
@@ -26,7 +27,7 @@ class SendMedicineReminders implements ShouldQueue
             ->where('is_active', true)
             ->whereRaw('HOUR(remind_at) = ?', [$hour])
             ->whereRaw('MINUTE(remind_at) = ?', [$minute])
-            ->whereHas('userMedicine', fn($q) => $q->where('status', 'active'))
+            ->whereHas('userMedicine', fn ($q) => $q->where('status', 'active'))
             ->with(['user', 'userMedicine'])
             ->each(function (Reminder $reminder) {
                 if ($reminder->isSnoozed()) {
@@ -35,11 +36,12 @@ class SendMedicineReminders implements ShouldQueue
                 }
 
                 try {
-                    // CA-11: send email + Laravel database notification
+                    // Send to the patient themselves
                     $reminder->user?->notify(new MedicineReminderNotification($reminder));
-
-                    // CA-11: send Filament bell notification
                     MedicineReminderNotification::sendFilamentNotification($reminder);
+
+                    // CA-25: also notify guardians with a "dependent" label
+                    $this->notifyGuardians($reminder);
 
                     $reminder->updateQuietly(['last_notified_at' => now()]);
                     Log::info("Notification sent for reminder ID: {$reminder->id}");
@@ -49,5 +51,28 @@ class SendMedicineReminders implements ShouldQueue
             });
 
         Log::info("SendMedicineReminders completed.");
+    }
+
+    /**
+     * CA-25: Send reminder notifications to all guardians of the patient,
+     * with a "dependent" label so guardians know which patient it's for.
+     */
+    private function notifyGuardians(Reminder $reminder): void
+    {
+        $patient  = $reminder->user;
+        $medicine = $reminder->userMedicine;
+        $time     = \Carbon\Carbon::parse($reminder->remind_at)->format('h:i A');
+
+        if (! $patient) return;
+
+        $patient->guardians()->each(function ($guardian) use ($patient, $medicine, $time) {
+            // CA-25: unified notification feed with dependent label
+            FilamentNotification::make()
+                ->title("💊 {$patient->name}: Time to take {$medicine->name}")
+                ->body("Dependent reminder — Scheduled at {$time}" . ($medicine->dosage ? " — {$medicine->dosage}" : ''))
+                ->icon('heroicon-o-bell')
+                ->iconColor('warning')
+                ->sendToDatabase($guardian);
+        });
     }
 }
