@@ -150,4 +150,14 @@ class User extends Authenticatable implements FilamentUser, HasEmailAuthenticati
             default => false,
         };
     }
+
+    public function userMedicines(): \Illuminate\Database\Eloquent\Relations\HasMany
+{
+    return $this->hasMany(\App\Models\UserMedicine::class);
+}
+
+public function patientInventories(): \Illuminate\Database\Eloquent\Relations\HasMany
+{
+    return $this->hasMany(\App\Models\PatientInventory::class, 'user_id');
+}
 }
