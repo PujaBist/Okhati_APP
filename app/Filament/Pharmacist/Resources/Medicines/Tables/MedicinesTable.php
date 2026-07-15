@@ -2,6 +2,7 @@
 namespace App\Filament\Pharmacist\Resources\Medicines\Tables;
 
 
+use App\Filament\Pharmacist\Actions\ShareWithPatientAction;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -32,15 +33,16 @@ class MedicinesTable
                 TextColumn::make('updated_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->actions([
-                // ✅ Added Approval Action
-                Action::make('approve')
-                    ->label('approve')
-                    ->icon('heroicon-o-check-circle')
-                    ->color('success')
-                    ->action(fn ($record) => $record->update(['status' => 'approved']))
-                    ->requiresConfirmation()
-                    ->visible(fn ($record) => $record->status === 'pending' && auth()->user()->hasRole('admin')),
-            ])
+    ShareWithPatientAction::shareMedicine(),
+
+    Action::make('approve')
+        ->label('Approve')
+        ->icon('heroicon-o-check-circle')
+        ->color('success')
+        ->action(fn ($record) => $record->update(['status' => 'approved']))
+        ->requiresConfirmation()
+        ->visible(fn ($record) => $record->status === 'pending' && auth()->user()->hasRole('admin')),
+])
             ->bulkActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),

@@ -2,10 +2,12 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\EditProfile;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\MenuItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -38,6 +40,12 @@ class UserPanelProvider extends PanelProvider
             ->pages([
                 Dashboard::class,
             ])
+                   ->userMenuItems([
+            'profile' => MenuItem::make()
+                ->label('Edit Profile')
+                ->icon('heroicon-o-user-circle')
+                ->url(fn (): string => EditProfile::getUrl()),
+        ])
             ->discoverWidgets(in: app_path('Filament/User/Widgets'), for: 'App\Filament\User\Widgets')
             ->widgets([
                 AccountWidget::class,

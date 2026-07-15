@@ -3,11 +3,11 @@
 namespace App\Providers;
 
 use App\Http\Responses\LoginResponse;
-use App\Models\Dispatch;
 use App\Models\Pharmacist;
-use App\Observers\DispatchObserver;
+
 use App\Policies\PharmacistPolicy;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse as LoginResponseContract;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,7 +22,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Pharmacist::class, PharmacistPolicy::class);
 
-  
+  Relation::morphMap([
+    'medicine' => \App\Models\Medicine::class,
+    'group'    => \App\Models\MedicineGroup::class,
+]);
         
         // Monitor patient inventory for low stock alerts
         \App\Models\PatientInventory::observe(\App\Observers\PatientInventoryObserver::class);

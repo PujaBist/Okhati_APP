@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pharmacist\Resources\MedicineGroups\Tables;
 
+use App\Filament\Pharmacist\Actions\ShareWithPatientAction;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\IconColumn;
@@ -50,10 +51,12 @@ class MedicineGroupsTable
                         'bundle' => 'Bundle',
                     ]),
             ])
-            ->actions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
+          ->actions([
+    ShareWithPatientAction::shareGroup(),
+
+    EditAction::make(),
+    DeleteAction::make(),
+])
             ->bulkActions([
                 DeleteBulkAction::make(),
             ]);
