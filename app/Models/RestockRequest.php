@@ -95,7 +95,25 @@ class RestockRequest extends Model
     // Helper Methods
     // ─────────────────────────────────────────────────────────────
     // ... existing fulfill() and helper methods ...
+public function approve(?string $notes = null): void
+{
+    $this->update([
+        'status'       => 'approved',
+        'reviewed_at'  => now(),
+        'reviewed_by'  => auth()->id(),
+        'review_notes' => $notes,
+    ]);
+}
 
+public function reject(?string $notes = null): void
+{
+    $this->update([
+        'status'       => 'rejected',
+        'reviewed_at'  => now(),
+        'reviewed_by'  => auth()->id(),
+        'review_notes' => $notes,
+    ]);
+}
     public function fulfill(): void
     {
         $medicineNames = collect($this->medicines_snapshot)->pluck('medicine_name')->filter();
