@@ -3,6 +3,7 @@
 namespace App\Filament\Pharmacist\Resources\PatientInventories\Pages;
 
 use App\Filament\Pharmacist\Resources\PatientInventories\PatientInventoryResource;
+use App\Filament\Pharmacist\Widgets\RestockStatusWidget;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,4 +44,10 @@ class ListPatientInventories extends ListRecords
     {
         return $this->getResource()::getUrl('index');
     }
+    protected function getFooterWidgets(): array
+{
+    return [
+        RestockStatusWidget::class,
+    ];
+}
 }
