@@ -8,11 +8,19 @@ use App\Filament\Pharmacist\Resources\PatientInventories\Pages\ListPatientInvent
 use App\Filament\Pharmacist\Resources\PatientInventories\Schemas\PatientInventoryForm;
 use App\Filament\Pharmacist\Resources\PatientInventories\Tables\PatientInventoriesTable;
 use App\Models\PatientInventory;
+use App\Models\RestockRequest;
 use BackedEnum;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Actions\Action;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class PatientInventoryResource extends Resource
 {
@@ -24,39 +32,35 @@ class PatientInventoryResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
-    // Show alert badge count on navigation
+    // SP-13: show alert badge count on navigation
     public static function getNavigationBadge(): ?string
     {
         $pharmacyId = auth()->user()?->pharmacy_id;
-        
-        if (!$pharmacyId) {
-            return null;
-        }
-        
-        
+
+        if (! $pharmacyId) return null;
+
         $count = PatientInventory::where('pharmacy_id', $pharmacyId)
             ->whereIn('alert_status', ['critical', 'low'])
             ->count();
-        
+
         return $count > 0 ? (string) $count : null;
     }
-public static function shouldRegisterNavigation(): bool
-{
-    // Return false to hide it from the sidebar
-    return false;
-}
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function getNavigationBadgeColor(): ?string
     {
         $pharmacyId = auth()->user()?->pharmacy_id;
-        
-        if (!$pharmacyId) {
-            return null;
-        }
-        
+
+        if (! $pharmacyId) return null;
+
         $hasCritical = PatientInventory::where('pharmacy_id', $pharmacyId)
             ->where('alert_status', 'critical')
             ->exists();
-        
+
         return $hasCritical ? 'danger' : 'warning';
     }
 
@@ -72,17 +76,15 @@ public static function shouldRegisterNavigation(): bool
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ListPatientInventories::route('/'),
+            'index'  => ListPatientInventories::route('/'),
             'create' => CreatePatientInventory::route('/create'),
-            'edit' => EditPatientInventory::route('/{record}/edit'),
+            'edit'   => EditPatientInventory::route('/{record}/edit'),
         ];
     }
 }
